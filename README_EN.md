@@ -1,0 +1,104 @@
+[简体中文](README.md) · **English**
+
+![Version](https://img.shields.io/badge/version-v0.4.0-295CE5) ![Platform](https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-0078D4) ![Zero Dependencies](https://img.shields.io/badge/dependencies-zero%20(.NET%204.8%20native)-087E67) [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+
+# PPT Sentinel — PowerPoint Live-Show Preflight & Stage Cue Assistant
+
+**"It played fine on my laptop—why did it break on the venue screen?"**
+
+Graduations, stage galas, keynote launches, pitch competitions, and academic conferences fail in the same predictable ways: linked videos left behind on the author's desktop, `HEVC` / `ProRes (.mov)` clips or `HEIC` / `PDF` images from macOS showing black screens or red X boxes on a Windows venue PC, private-use icon fonts turning into `□□□` tofu blocks, off-canvas audio icons that nobody can click during the show, or files downloaded from chat apps stuck in Office *Protected View* when pressing `F5`.
+
+**PPT Sentinel** is a **zero-dependency, single-file portable Windows x64 application** built on the native `.NET Framework 4.8` runtime that comes preinstalled on Windows 10/11. *(Note: The UI and generated stage reports are currently in Simplified Chinese.)*
+
+![PPT Sentinel Home](docs/images/home.png)
+
+---
+
+## v0.4.0 operator guide
+
+### ① Check submissions as they arrive
+
+Drop a deck or a whole folder into the window. Select a locked row to enter the password for that deck. Encrypted Open XML files support Agile AES-CBC and Standard AES-ECB. Open legacy RC4 files in Office and remove the password there first. The OLE container limit is 512 MiB.
+
+![Review incoming decks and select a locked file](docs/images/batch.png)
+
+> **Keep submissions private.** Decrypted copies are cleaned up at the end of the session. Packed originals retain their encryption. Reports, fingerprints, extracted media and previews can still reveal content. Use the desktop password dialog for sensitive decks. The CLI accepts `--password <password>`, which can appear in shell history or process listings.
+
+### ② Rehearse on the computer that will run the show
+
+Choose a rehearsal mode. Auto tries PowerPoint first, then WPS Presentation. If muting cannot be verified, WPS exports previews only. **Play each clip manually in that case.** A still image cannot confirm playback. Without either engine, legacy PPT/PPS checks read binary records. Older edits may affect slide counts and text placement. CLI users can select `--engine auto|powerpoint|wps` with `--cli`.
+
+![Check playback evidence for each media item](docs/images/stage-played.png)
+
+> **Rehearse trusted decks only.** The temporary copy removes macros, active controls, launch actions and transition sounds. Check preserved OLE preview images manually. Available local linked images and media are embedded in the copy. Remote, missing or reparse-point targets block rehearsal. The original can still contain active content. A separate worker provides no OS sandbox.
+
+### ③ Review the final animation frame and layout changes
+
+Let the small slideshow window step through click animations. Quick mode advances up to 8 steps, full and single-slide modes up to 40. Open a slide to switch between the initial frame, final frame and red difference boxes. Check key slides yourself because long animations may still be running and small changes can escape detection. Rebuild older fingerprint baselines by packing the deck again on the authoring PC.
+
+![Inspect a slide and repeat its rehearsal](docs/images/slide-preview.png)
+
+### ④ Check the audience’s view and sound
+
+The venue tab shows logical displays and Windows output volume. Mirrored screens may appear as one display. The app leaves system volume unchanged. Check the projection and listen through the venue speakers from the audience area.
+
+## Key Capabilities
+
+### 1. Cross-Machine Portability & Mojibake (Garbled Text) Scanner — *Works without Office*
+- **Garbled Text & Font Baseline Check**: Scans text runs and `<a:sym>` symbol nodes for Unicode Private Use Area (`U+E000–U+F8FF`) tofu risks, decoding replacement characters (`U+FFFD`), and incomplete embedded font weights. Compares fonts against a built-in **standard Windows 10/11 + Office safe font baseline**—flagging third-party or macOS fonts that aren't embedded **even if they are installed on the author's own PC**.
+- **Magic-Byte Image & Codec Inspection**: Reads raw container headers without loading external codecs. Flags cross-platform image traps (`HEIC/AVIF`, `PDF` pictures, `TIFF`, `WebP`, SVG without raster fallback, or HTML error pages masquerading as media), macOS `QuickTime / ProRes (.mov)`, legacy `Flash (.swf)`, `HEVC / AV1 / Dolby Vision / E-AC-3` codec risks, `4K / >35 Mbps` stutter risks, and accurate `MP4 / WAV / CBR & VBR MP3` durations.
+- **Stage Control Trap Detection**: Catches off-canvas or hidden-during-show media icons without auto-start triggers, muted or `<20%` low-volume clips, cross-slide background audio, timed auto-advance slides, disabled mouse clicks, and `Zone.Identifier` (Mark of the Web) locks (with one-click lossless unblocking).
+
+### 2. Automated Muted Rehearsal in Real Desktop PowerPoint & Cross-PC Visual Diff
+- Launches **Microsoft PowerPoint** in an isolated worker process (`msoAutomationSecurityForceDisable`, read-only copy, `IOleMessageFilter` COM retry) without changing system volume or disturbing existing Office windows.
+- **4 Rehearsal Granularities**: *Quick Full-Deck Walk*, *Media-Slides Only* (skips text-only pages for 60+ slide decks), *Full-Duration Playback* (verifies playback to the end of each clip), and *Single-Slide Instant Re-test*.
+- **Author PC vs. Venue PC Visual Fingerprint Diff**: Exports a versioned `64×36` RGB, luminance and edge grid fingerprint (`.sentinel-fp.json`) alongside packed decks. Rehearsing on the venue PC automatically compares rendered slide previews against the author's baseline to pinpoint pages with font reflow, garbled glyphs, or missing graphics.
+
+### 3. Batch Folder Triage, Cue Sheet & Read-Back Verified USB Kit
+- **All Formats Accepted**: Drag in `.pptx`, `.ppsx`, `.pptm`, `.ppsm`, legacy binary `.ppt` / `.pps` (auto-converted in an isolated macro-disabled PowerPoint or WPS worker without touching the original file), or **an entire submission folder** of dozens of speaker decks.
+- **USB Stage Kit with Disk Read-Back SHA-256 Verification**: One-click export of an unlocked presentation copy (plus local relative linked media), an offline printable HTML **Stage Cue Sheet** (with speaker notes, click counts, and media timings), page-ordered emergency media files (`P002_SlideTitle_01_Video.mp4`), slide JPEGs, and a `SHA-256` manifest verified by **flushing and reading every written byte back from the target USB drive** to defeat counterfeit/faulty flash drives.
+
+| Multi-Deck Submission Folder Triage | Real PowerPoint Muted Rehearsal |
+|---|---|
+| ![Batch Triage](docs/images/batch.png) | ![Muted Rehearsal](docs/images/stage-played.png) |
+
+| USB Stage Kit Packer | Single-Slide Preview & Instant Re-test |
+|---|---|
+| ![Export & USB Kit](docs/images/export-usb.png) | ![Slide Preview](docs/images/slide-preview.png) |
+
+---
+
+## Quick Start
+
+On 64-bit Windows 10 or 11, extract the portable ZIP or download the standalone EXE. Double-click `PPT Sentinel.exe` and drop in a deck or folder.
+
+> **First launch on Windows.** This free, open-source project has no commercial EV code-signing certificate. If Microsoft Defender SmartScreen shows “Windows protected your PC” after a browser download, verify the official release and SHA-256 first. If you trust the file, select **More info → Run anyway**. Alternatively, run `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\package.ps1` from the source root. The built-in compiler takes about three seconds on a typical development PC. Timing varies. Launch `dist\PPT Sentinel.exe` afterwards.
+
+## Build, CLI & Automated Verification
+
+No Visual Studio or NuGet packages required—compiles in seconds using the inbox `.NET Framework 4.8` `csc.exe` compiler:
+
+```powershell
+# Build standalone dist\PPT Sentinel.exe and dist\SHA256SUMS.txt (-Zip for release archive)
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\package.ps1 -Zip
+
+# Headless CLI mode (single file or entire submission directory)
+& ".\dist\PPT Sentinel.exe" --cli ".\assets\Sample.pptx" --media-only --report ".\report.html" --pack ".\usb-kit"
+
+# Run static + WPF + portable EXE tests in CI environments without Office/Browser
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\test.ps1 -SkipPowerPoint -SkipBrowser
+
+# Run full end-to-end verification (97 regression assertions + legacy .ppt + live PowerPoint + Edge A4 PDF print)
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\test.ps1
+```
+
+---
+
+## Security & Boundaries
+
+- **100% Offline & Read-Only**: Static inspection stays local. Unlocking removes the download marker only on request. Legacy `.ppt` conversion invokes desktop PowerPoint with macros disabled—only convert and rehearse files from trusted sources.
+- **Physical Hardware Still Requires Human Check**: Player millisecond progression proves PowerPoint can decode the stream on the machine, **not** that the HDMI cable, projector aspect/Presenter View routing, or venue audio mixer is live. Always complete the built-in 6-point venue hardware checklist before showtime.
+
+## License
+
+Released under the [MIT License](LICENSE).
