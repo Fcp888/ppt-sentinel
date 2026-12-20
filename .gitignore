@@ -1,0 +1,20 @@
+# Build and test scratch outputs
+/build/
+/qa/
+*.pdb
+*.log
+*.tmp
+.pptsentinel-*.tmp
+
+# Release zip archives (keep source clean; attach archives to GitHub Releases)
+/dist/*.zip
+
+# OS and editor files
+Thumbs.db
+Desktop.ini
+.DS_Store
+.vs/
+.vscode/
+.idea/
+__pycache__/
+*.pyc
