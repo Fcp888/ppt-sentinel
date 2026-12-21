@@ -1,26 +1,58 @@
 [简体中文](README.md) · **English**
 
-![Version](https://img.shields.io/badge/version-v0.4.0-295CE5) ![Platform](https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-0078D4) ![Zero Dependencies](https://img.shields.io/badge/dependencies-zero%20(.NET%204.8%20native)-087E67) [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+![Version](https://img.shields.io/badge/version-v0.5.0-295CE5) ![Platforms](https://img.shields.io/badge/Windows%20%7C%20macOS%20%7C%20Linux-0078D4) [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 # PPT Sentinel — PowerPoint Live-Show Preflight & Stage Cue Assistant
+
+## Downloads · v0.5.0
+
+| Platform | Archive | Interface |
+| --- | --- | --- |
+| Windows 10/11 x64 | [win-x64](https://github.com/Fcp888/ppt-sentinel/releases/download/v0.5.0/PPT-Sentinel-v0.5.0-win-x64.zip) | GUI + CLI · .NET Framework 4.8 |
+| Windows 10 x86 | [win-x86](https://github.com/Fcp888/ppt-sentinel/releases/download/v0.5.0/PPT-Sentinel-v0.5.0-win-x86.zip) | GUI + CLI · .NET Framework 4.8 |
+| Windows 11 ARM64 | [win-arm64](https://github.com/Fcp888/ppt-sentinel/releases/download/v0.5.0/PPT-Sentinel-v0.5.0-win-arm64.zip) | GUI + CLI · .NET Framework 4.8.1 AnyCPU |
+| macOS Apple Silicon | [osx-arm64](https://github.com/Fcp888/ppt-sentinel/releases/download/v0.5.0/PPT-Sentinel-v0.5.0-osx-arm64.zip) | Self-contained CLI |
+| macOS Intel | [osx-x64](https://github.com/Fcp888/ppt-sentinel/releases/download/v0.5.0/PPT-Sentinel-v0.5.0-osx-x64.zip) | Self-contained CLI |
+| Linux x64 | [linux-x64](https://github.com/Fcp888/ppt-sentinel/releases/download/v0.5.0/PPT-Sentinel-v0.5.0-linux-x64.tar.gz) | Self-contained CLI |
+| Linux ARM64 | [linux-arm64](https://github.com/Fcp888/ppt-sentinel/releases/download/v0.5.0/PPT-Sentinel-v0.5.0-linux-arm64.tar.gz) | Self-contained CLI |
+
+Windows includes the bilingual GUI, muted PowerPoint/WPS rehearsal, visual comparison and USB kit in a single executable (about 540 KB). Windows 11 ARM64 uses the native .NET Framework 4.8.1 CLR with AnyCPU IL.
+
+The macOS and Linux CLI bundles .NET 8. No separate .NET installation is needed. Standard OS libraries still apply. Check Windows font portability, private-use symbols, codecs and encrypted Office files, export offline HTML cue sheets and verify stage kits by SHA-256 readback. Legacy PPT/PPS uses a static scan with report export only. Live rehearsal and preview generation require Windows.
+
+After verifying the archive against [SHA256SUMS.txt](https://github.com/Fcp888/ppt-sentinel/releases/download/v0.5.0/SHA256SUMS.txt), extract it. On Linux use `chmod +x ppt-sentinel`. On macOS, only for a verified, trusted binary blocked by Gatekeeper, use `chmod +x ppt-sentinel && xattr -d com.apple.quarantine ppt-sentinel`.
+
+```sh
+mkdir -p kit
+./ppt-sentinel --lang en deck.pptx --report report.html --pack kit
+```
+
 
 **"It played fine on my laptop—why did it break on the venue screen?"**
 
 Graduations, stage galas, keynote launches, pitch competitions, and academic conferences fail in the same predictable ways: linked videos left behind on the author's desktop, `HEVC` / `ProRes (.mov)` clips or `HEIC` / `PDF` images from macOS showing black screens or red X boxes on a Windows venue PC, private-use icon fonts turning into `□□□` tofu blocks, off-canvas audio icons that nobody can click during the show, or files downloaded from chat apps stuck in Office *Protected View* when pressing `F5`.
 
-**PPT Sentinel** is a **zero-dependency, single-file portable Windows x64 application** built on the native `.NET Framework 4.8` runtime that comes preinstalled on Windows 10/11. *(Note: The UI and generated stage reports are currently in Simplified Chinese.)*
+**PPT Sentinel** checks PowerPoint decks locally on Windows, macOS and Linux. The Windows desktop app also rehearses shows in PowerPoint or WPS.
 
-![PPT Sentinel Home](docs/images/home.png)
+**Full Bilingual UI (English / Simplified Chinese) with auto-detection & instant top-bar toggle**
+
+Choose **EN** or **中文** to switch without reopening your deck. The interface, reports and stage kit follow that choice. Slide titles, notes and filenames retain their original language. The app remembers your choice in `%LOCALAPPDATA%\PptSentinel\lang.txt`. With no saved preference, Chinese Windows display languages select Simplified Chinese and all others select English.
+
+Use `--lang zh|en|auto` for one launch. For example, `"PPT Sentinel.exe" --lang en` opens the English interface. Run `"PPT Sentinel.exe" --cli --lang en deck.pptx --report report.html` for an English report. The `auto` option ignores the saved preference for that run.
+
+![PPT Sentinel Home](docs/images/en-home.png)
+
+![Inspect findings](docs/images/en-findings.png)
 
 ---
 
-## v0.4.0 operator guide
+## v0.5.0 operator guide
 
 ### ① Check submissions as they arrive
 
 Drop a deck or a whole folder into the window. Select a locked row to enter the password for that deck. Encrypted Open XML files support Agile AES-CBC and Standard AES-ECB. Open legacy RC4 files in Office and remove the password there first. The OLE container limit is 512 MiB.
 
-![Review incoming decks and select a locked file](docs/images/batch.png)
+![Review incoming decks and select a locked file](docs/images/en-batch.png)
 
 > **Keep submissions private.** Decrypted copies are cleaned up at the end of the session. Packed originals retain their encryption. Reports, fingerprints, extracted media and previews can still reveal content. Use the desktop password dialog for sensitive decks. The CLI accepts `--password <password>`, which can appear in shell history or process listings.
 
@@ -28,7 +60,7 @@ Drop a deck or a whole folder into the window. Select a locked row to enter the 
 
 Choose a rehearsal mode. Auto tries PowerPoint first, then WPS Presentation. If muting cannot be verified, WPS exports previews only. **Play each clip manually in that case.** A still image cannot confirm playback. Without either engine, legacy PPT/PPS checks read binary records. Older edits may affect slide counts and text placement. CLI users can select `--engine auto|powerpoint|wps` with `--cli`.
 
-![Check playback evidence for each media item](docs/images/stage-played.png)
+![Check playback evidence for each media item](docs/images/en-stage-played.png)
 
 > **Rehearse trusted decks only.** The temporary copy removes macros, active controls, launch actions and transition sounds. Check preserved OLE preview images manually. Available local linked images and media are embedded in the copy. Remote, missing or reparse-point targets block rehearsal. The original can still contain active content. A separate worker provides no OS sandbox.
 
@@ -36,7 +68,7 @@ Choose a rehearsal mode. Auto tries PowerPoint first, then WPS Presentation. If 
 
 Let the small slideshow window step through click animations. Quick mode advances up to 8 steps, full and single-slide modes up to 40. Open a slide to switch between the initial frame, final frame and red difference boxes. Check key slides yourself because long animations may still be running and small changes can escape detection. Rebuild older fingerprint baselines by packing the deck again on the authoring PC.
 
-![Inspect a slide and repeat its rehearsal](docs/images/slide-preview.png)
+![Inspect a slide and repeat its rehearsal](docs/images/en-slide-preview.png)
 
 ### ④ Check the audience’s view and sound
 
@@ -60,11 +92,11 @@ The venue tab shows logical displays and Windows output volume. Mirrored screens
 
 | Multi-Deck Submission Folder Triage | Real PowerPoint Muted Rehearsal |
 |---|---|
-| ![Batch Triage](docs/images/batch.png) | ![Muted Rehearsal](docs/images/stage-played.png) |
+| ![Batch Triage](docs/images/en-batch.png) | ![Muted Rehearsal](docs/images/en-stage-played.png) |
 
 | USB Stage Kit Packer | Single-Slide Preview & Instant Re-test |
 |---|---|
-| ![Export & USB Kit](docs/images/export-usb.png) | ![Slide Preview](docs/images/slide-preview.png) |
+| ![Export & USB Kit](docs/images/en-export-usb.png) | ![Slide Preview](docs/images/en-slide-preview.png) |
 
 ---
 
@@ -88,7 +120,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\package.ps1 -Zip
 # Run static + WPF + portable EXE tests in CI environments without Office/Browser
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\test.ps1 -SkipPowerPoint -SkipBrowser
 
-# Run full end-to-end verification (97 regression assertions + legacy .ppt + live PowerPoint + Edge A4 PDF print)
+# Run full end-to-end verification (bilingual regression checks + legacy .ppt + live PowerPoint + Edge A4 PDF print)
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\test.ps1
 ```
 

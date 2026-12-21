@@ -22,62 +22,62 @@ namespace Sentinel {
         public static void Save(Deck d,string path,bool zip,CancellationToken ct,Action<int,string> step) {
             path=Path.GetFullPath(path);
             if(!Path.GetExtension(path).Equals(zip?".zip":".html",StringComparison.OrdinalIgnoreCase))
-                throw new InvalidOperationException("请保留推荐的导出文件扩展名。");
-            if(String.Equals(path,d.OriginalPath,StringComparison.OrdinalIgnoreCase)||String.Equals(path,d.Path,StringComparison.OrdinalIgnoreCase)) throw new InvalidOperationException("无法覆盖原始文稿。");
+                throw new InvalidOperationException(Lang.T("请保留推荐的导出文件扩展名。","Keep the suggested file extension."));
+            if(String.Equals(path,d.OriginalPath,StringComparison.OrdinalIgnoreCase)||String.Equals(path,d.Path,StringComparison.OrdinalIgnoreCase)) throw new InvalidOperationException(Lang.T("无法覆盖原始文稿。","Cannot overwrite the original deck."));
             string temp=Path.Combine(Path.GetDirectoryName(path),".pptsentinel-"+Guid.NewGuid().ToString("N")+".tmp");
             try {
                 ct.ThrowIfCancellationRequested();
                 string html=Report(d);
                 if(!zip) File.WriteAllText(temp,html,new UTF8Encoding(false));
                 else {
-                    step(2,"校验原文稿和备份文件");
+                    step(2,Lang.T("校验原文稿和备份文件","Checking deck and backups"));
                     using(var src=new FileStream(d.Path,FileMode.Open,FileAccess.Read,FileShare.Read))
                     using(var target=new FileStream(temp,FileMode.CreateNew,FileAccess.Write,FileShare.None))
                     using(var pack=new ZipArchive(target,ZipArchiveMode.Create,false,Encoding.UTF8)) {
                         d.Verify(src,ct);
-                        using(var writer=new StreamWriter(pack.CreateEntry("放映报告.html").Open(),new UTF8Encoding(false))) writer.Write(html);
+                        using(var writer=new StreamWriter(pack.CreateEntry(Lang.T("放映报告.html","Report.html")).Open(),new UTF8Encoding(false))) writer.Write(html);
                         using(var deck=new ZipArchive(src,ZipArchiveMode.Read,true)) {
                             var list=d.Media.Where(m=>m.Exportable).ToList();
                             int i=0;
                             long total=list.Aggregate(0L,(sum,m)=>checked(sum+m.Size));
-                            if(total>8L*1024*1024*1024) throw new InvalidOperationException("按页备份超过 8 GB。请分段备份。");
+                            if(total>8L*1024*1024*1024) throw new InvalidOperationException(Lang.T("按页备份超过 8 GB。请分段备份。","Slide backups exceed 8 GB. Split the deck."));
                             long copied=0;
                             byte[] buffer=new byte[131072];
                             foreach(var m in list) {
-                                string label=SafeLabel(m.Name);
-                                string filename=String.Format("媒体/{0:0000}-{1}-{2:000}{3}{4}",m.Page,m.Kind,++i,label==""?"":"-"+label,Path.GetExtension(m.Part).ToLowerInvariant());
+                                string label=SafeLabel(m.NameText);
+                                string filename=String.Format(Lang.T("媒体/{0:0000}-{1}-{2:000}{3}{4}","media/{0:0000}-{1}-{2:000}{3}{4}"),m.Page,m.KindText,++i,label==""?"":"-"+label,Path.GetExtension(m.Part).ToLowerInvariant());
                                 var part=deck.GetEntry(m.Part);
                                 using (var input=part.Open())
                                 using (var output=pack.CreateEntry(filename,CompressionLevel.NoCompression).Open()) {
                                     int count; long actual=0;
                                     while((count=input.Read(buffer,0,buffer.Length))!=0) {
                                         ct.ThrowIfCancellationRequested();
-                                        actual+=count;if(actual>m.Size) throw new InvalidDataException("媒体长度异常，已停止备份。");
+                                        actual+=count;if(actual>m.Size) throw new InvalidDataException(Lang.T("媒体长度异常，已停止备份。","Invalid media length. Backup stopped."));
                                         output.Write(buffer,0,count);copied+=count;
-                                        if(total>0 && copied%2097152<count) step(5+(int)(80*copied/total),"复制第 "+m.Page+" 页的"+m.Kind);
+                                        if(total>0 && copied%2097152<count) step(5+(int)(80*copied/total),Lang.T("复制第 ","Copying slide ")+m.Page+Lang.T(" 页的"," media: ")+m.KindText);
                                     }
-                                    if(actual!=m.Size) throw new InvalidDataException("媒体长度校验失败。");
+                                    if(actual!=m.Size) throw new InvalidDataException(Lang.T("媒体长度校验失败。","Media length mismatch."));
                                 }
                             }
                         }
-                        step(88,"整理逐页预览");
+                        step(88,Lang.T("整理逐页预览","Collecting previews"));
                         foreach(var s in d.Slides.Where(s=>File.Exists(s.Preview))) {
                             ct.ThrowIfCancellationRequested();
-                            pack.CreateEntryFromFile(s.Preview,"预览/"+Util.PreviewName(s.Number),CompressionLevel.NoCompression);
+                            pack.CreateEntryFromFile(s.Preview,Lang.T("预览/","previews/")+Util.PreviewName(s.Number),CompressionLevel.NoCompression);
                         }
                     }
                 }
                 ct.ThrowIfCancellationRequested();
                 if(File.Exists(path)) File.Replace(temp,path,null);
                 else File.Move(temp,path);
-                step(100,"导出完成");
+                step(100,Lang.T("导出完成","Export complete"));
             } finally {try{File.Delete(temp);}catch{}}
         }
 
         public static void SaveBatchReport(IList<Deck> decks,string path,CancellationToken ct) {
             path=Path.GetFullPath(path);
             if(!Path.GetExtension(path).Equals(".html",StringComparison.OrdinalIgnoreCase))
-                throw new InvalidOperationException("请保留 .html 扩展名。");
+                throw new InvalidOperationException(Lang.T("请保留 .html 扩展名。","Keep the .html extension."));
             string temp=Path.Combine(Path.GetDirectoryName(path),".pptsentinel-"+Guid.NewGuid().ToString("N")+".tmp");
             try {
                 ct.ThrowIfCancellationRequested();
@@ -107,14 +107,14 @@ namespace Sentinel {
 
         public static PackResult PackToFolder(Deck d,string baseDir,CancellationToken ct,Action<int,string> step) {
             if(d!=null&&d.ConvertedPath==null&&new[]{".ppt",".pps"}.Contains(Path.GetExtension(d.Path).ToLowerInvariant()))
-                throw new InvalidOperationException("旧版静态初筛仅支持导出报告，请安装演示引擎后打包。");
-            if(d==null) throw new InvalidOperationException("尚未加载文稿。");
+                throw new InvalidOperationException(Lang.T("旧版静态初筛仅支持导出报告，请安装演示引擎后打包。","Legacy static checks support reports only. Install a presentation engine to pack."));
+            if(d==null) throw new InvalidOperationException(Lang.T("尚未加载文稿。","No deck loaded."));
             baseDir=Path.GetFullPath(baseDir);
-            if(!Directory.Exists(baseDir)) throw new DirectoryNotFoundException("目标目录不存在。");
+            if(!Directory.Exists(baseDir)) throw new DirectoryNotFoundException(Lang.T("目标目录不存在。","Destination folder missing."));
             string srcDir=Path.GetDirectoryName(d.OriginalPath);
             string stem=SafeLabel(Path.GetFileNameWithoutExtension(d.Name),40);
-            if(stem=="") stem="演示文稿";
-            string folderName=stem+"_现场放映包";
+            if(stem=="") stem=Lang.T("演示文稿","Presentation");
+            string folderName=stem+Lang.T("_现场放映包","_Stage-Kit");
             string packDir=Path.Combine(baseDir,folderName);
             for(int suffix=2;Directory.Exists(packDir)||File.Exists(packDir);suffix++)
                 packDir=Path.Combine(baseDir,folderName+"_"+suffix);
@@ -124,7 +124,7 @@ namespace Sentinel {
                 string local=Package.LocalPath(d.OriginalPath,m.Link);
                 if(local!=null && File.Exists(local)) {
                     string rel=null;
-                    if(local.StartsWith(srcDir+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase))
+                    if(local.StartsWith(srcDir+Path.DirectorySeparatorChar,Path.DirectorySeparatorChar=='/'?StringComparison.Ordinal:StringComparison.OrdinalIgnoreCase))
                         rel=local.Substring(srcDir.Length+1);
                     linkedFiles.Add(Tuple.Create(m,local,rel));
                 }
@@ -135,24 +135,25 @@ namespace Sentinel {
             try {
                 var drive=new DriveInfo(Path.GetPathRoot(baseDir));
                 if(drive.IsReady && drive.AvailableFreeSpace<requiredBytes)
-                    throw new IOException("目标磁盘可用空间不足（约需 "+Util.Bytes(requiredBytes)+"，当前可用 "+Util.Bytes(drive.AvailableFreeSpace)+"）。");
+                    throw new IOException(Lang.T("目标磁盘可用空间不足（约需 ","Insufficient space (required: ")+Util.Bytes(requiredBytes)+Lang.T("，当前可用 ",", available: ")+Util.Bytes(drive.AvailableFreeSpace)+"）。");
             } catch(IOException) { throw; } catch {}
 
             var manifest=new List<Tuple<string,string,long>>();
             Directory.CreateDirectory(packDir);
             try {
-                step(2,"校验原文稿完整性");
+                step(2,Lang.T("校验原文稿完整性","Checking source integrity"));
                 using(var src=new FileStream(d.Path,FileMode.Open,FileAccess.Read,FileShare.Read)) {
                     d.Verify(src,ct);
                     src.Position=0;
-                    step(8,"写入无锁正式放映文稿");
-                    string originalRel=Path.Combine("01-正式放映文稿",d.Name);
+                    step(8,Lang.T("写入无锁正式放映文稿","Writing unlocked presentation"));
+                    string originalRel=Path.Combine(Lang.T("01-正式放映文稿","01-Presentation"),d.Name);
                     string deckRel=d.ConvertedPath==null?originalRel:Path.ChangeExtension(originalRel,"pptx");
                     if(d.ConvertedPath!=null) using(var original=File.OpenRead(d.OriginalPath)) {
                         string sha=CopyVerified(original,Path.Combine(packDir,originalRel),ct);
-                        if(sha!=d.OriginalHash) throw new InvalidDataException("旧版原稿已变更。");
+                        if(sha!=d.OriginalHash) throw new InvalidDataException(Lang.T("旧版原稿已变更。","Legacy source changed."));
                         manifest.Add(Tuple.Create(originalRel.Replace('\\','/'),sha,original.Length));
                     }
+#if !CROSS_PLATFORM
                     if(d.Slides.Any(s=>File.Exists(s.Preview))) {
                         byte[] data=Fingerprint.Create(d,d.ConvertedPath==null?d.OriginalHash:null);
                         foreach(string rel in new[]{deckRel+Fingerprint.Suffix,Path.GetFileName(deckRel)+Fingerprint.Suffix})
@@ -164,19 +165,20 @@ namespace Sentinel {
                                 manifest.Add(Tuple.Create(rel.Replace('\\','/'),CopyVerified(ms,Path.Combine(packDir,rel),ct),ms.Length));
                         }
                     }
+#endif
                     string deckDest=Path.Combine(packDir,deckRel);
                     bool encrypted=d.OriginalHash!=null&&d.ConvertedPath==null;
                     string deckSha;
                     if(encrypted)using(var original=File.OpenRead(d.OriginalPath))deckSha=CopyVerified(original,deckDest,ct);
                     else deckSha=CopyVerified(src,deckDest,ct);
-                    if(deckSha!=(encrypted?d.OriginalHash:d.Digest)) throw new InvalidDataException("正式文稿写入校验不一致。");
+                    if(deckSha!=(encrypted?d.OriginalHash:d.Digest)) throw new InvalidDataException(Lang.T("正式文稿写入校验不一致。","Presentation verification failed."));
                     manifest.Add(Tuple.Create(deckRel.Replace('\\','/'),deckSha,encrypted?d.OriginalSize:d.Size));
 
                     var copiedRel=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                     int linkedCount=0;
                     foreach(var lf in linkedFiles.Where(t=>!String.IsNullOrEmpty(t.Item3))) {
                         if(!copiedRel.Add(lf.Item3)) continue;
-                        string relTarget=Path.Combine("01-正式放映文稿",lf.Item3);
+                        string relTarget=Path.Combine(Lang.T("01-正式放映文稿","01-Presentation"),lf.Item3);
                         string absTarget=Path.Combine(packDir,relTarget);
                         if(String.Equals(absTarget,deckDest,StringComparison.OrdinalIgnoreCase)) continue;
                         using(var lfStream=new FileStream(lf.Item2,FileMode.Open,FileAccess.Read,FileShare.Read)) {
@@ -186,8 +188,8 @@ namespace Sentinel {
                         }
                     }
 
-                    step(22,"生成离线报告与控台节目播放清单");
-                    string reportRel="00-放映预检与控台节目单.html";
+                    step(22,Lang.T("生成离线报告与控台节目播放清单","Generating offline report and cue sheet"));
+                    string reportRel=Lang.T("00-放映预检与控台节目单.html","00-Preflight-Cue-Sheet.html");
                     byte[] reportBytes=new UTF8Encoding(false).GetBytes(Report(d));
                     using(var ms=new MemoryStream(reportBytes)) {
                         string rSha=CopyVerified(ms,Path.Combine(packDir,reportRel),ct);
@@ -197,9 +199,9 @@ namespace Sentinel {
                     src.Position=0;
                     int exportedMedia=0;
                     var cueLines=new List<string>();
-                    cueLines.Add("PPT Sentinel 现场备用音视频播放顺序单");
-                    cueLines.Add("原稿名称："+d.Name+"（共 "+d.Slides.Count+" 页，可见 "+d.Visible+" 页）");
-                    cueLines.Add("导出时间："+Deck.Now());
+                    cueLines.Add(Lang.T("PPT Sentinel 现场备用音视频播放顺序单","PPT Sentinel emergency playback order"));
+                    cueLines.Add(Lang.T("原稿名称：","Source: ")+d.Name+Lang.T("（共 "," (total: ")+d.Slides.Count+Lang.T(" 页，可见 "," slides, visible: ")+d.Visible+Lang.T(" 页）"," slides)"));
+                    cueLines.Add(Lang.T("导出时间：","Exported: ")+Deck.Now());
                     cueLines.Add(new string('─',60));
 
                     using(var zip=new ZipArchive(src,ZipArchiveMode.Read,true)) {
@@ -210,13 +212,13 @@ namespace Sentinel {
                         foreach(var m in exportables) {
                             ct.ThrowIfCancellationRequested();
                             Slide slide=d.Slides[m.Page-1];
-                            string slideLabel=SafeLabel(slide.Title,20);
-                            string mediaLabel=SafeLabel(m.Name,24);
+                            string slideLabel=SafeLabel(slide.TitleText,20);
+                            string mediaLabel=SafeLabel(m.NameText,24);
                             string ext=m.Exportable?Path.GetExtension(m.Part).ToLowerInvariant():Path.GetExtension(m.Link.Split('?','#')[0]).ToLowerInvariant();
                             if(String.IsNullOrEmpty(ext)) ext=".bin";
                             string baseName=String.Format("P{0:000}_{1}_{2:00}_{3}{4}{5}",
-                                m.Page,slideLabel==""?"页面":slideLabel,++seq,m.Kind,mediaLabel==""?"":"_"+mediaLabel,ext);
-                            string mRel=Path.Combine("02-备用音视频",baseName);
+                                m.Page,slideLabel==""?Lang.T("页面","Slide"):slideLabel,++seq,m.KindText,mediaLabel==""?"":"_"+mediaLabel,ext);
+                            string mRel=Path.Combine(Lang.T("02-备用音视频","02-Backup-Media"),baseName);
                             string mDest=Path.Combine(packDir,mRel);
                             string mSha;
                             long mLen;
@@ -225,7 +227,7 @@ namespace Sentinel {
                                 using(var es=entry.Open()) {
                                     mSha=CopyVerified(es,mDest,ct,chunk=>{
                                         mediaDone+=chunk;
-                                        step(26+(int)(44*Math.Min(mediaDone,mediaTotal)/mediaTotal),"导出备用"+m.Kind+" · 第 "+m.Page+" 页");
+                                        step(26+(int)(44*Math.Min(mediaDone,mediaTotal)/mediaTotal),Lang.T("导出备用","Exporting backup ")+m.KindText+Lang.T(" · 第 "," · Slide ")+m.Page+Lang.T(" 页",""));
                                     });
                                 }
                                 mLen=m.Size;
@@ -238,12 +240,12 @@ namespace Sentinel {
                             }
                             manifest.Add(Tuple.Create(mRel.Replace('\\','/'),mSha,mLen));
                             exportedMedia++;
-                            cueLines.Add(String.Format("第 {0:00} 页 | {1} | {2} | 触发:{3} | 时长:{4} | 文件: {5}{6}",
-                                m.Page,slide.Title,m.Kind,m.Trigger==""?"—":m.Trigger,Util.Time(m.Seconds),baseName,slide.Hidden?" [原页已隐藏]":""));
+                            cueLines.Add(String.Format(Lang.T("第 {0:00} 页 | {1} | {2} | 触发:{3} | 时长:{4} | 文件: {5}{6}","Slide {0:00} / {1} / {2} / Trigger: {3} / Duration: {4} / File: {5}{6}"),
+                                m.Page,slide.TitleText,m.KindText,m.Trigger==""?"—":m.TriggerText,Lang.Tr(Util.Time(m.Seconds)),baseName,slide.Hidden?Lang.T(" [原页已隐藏]"," [hidden]"):""));
                         }
                     }
                     if(exportedMedia>0) {
-                        string cueRel=Path.Combine("02-备用音视频","00-应急播放顺序单.txt");
+                        string cueRel=Path.Combine(Lang.T("02-备用音视频","02-Backup-Media"),Lang.T("00-应急播放顺序单.txt","00-Emergency-Playback-Order.txt"));
                         byte[] cueBytes=new UTF8Encoding(false).GetBytes(String.Join("\r\n",cueLines)+"\r\n");
                         using(var ms=new MemoryStream(cueBytes)) {
                             string cSha=CopyVerified(ms,Path.Combine(packDir,cueRel),ct);
@@ -251,13 +253,13 @@ namespace Sentinel {
                         }
                     }
 
-                    step(74,"导出逐页静态画面预览");
+                    step(74,Lang.T("导出逐页静态画面预览","Exporting slide previews"));
                     int previewCount=0;
                     foreach(var s in d.Slides.Where(s=>File.Exists(s.Preview))) {
                         ct.ThrowIfCancellationRequested();
-                        string sTitle=SafeLabel(s.Title,24);
+                        string sTitle=SafeLabel(s.TitleText,24);
                         string pName=String.Format("P{0:000}{1}.jpg",s.Number,sTitle==""?"":"_"+sTitle);
-                        string pRel=Path.Combine("03-逐页画面截图",pName);
+                        string pRel=Path.Combine(Lang.T("03-逐页画面截图","03-Slide-Previews"),pName);
                         using(var ps=new FileStream(s.Preview,FileMode.Open,FileAccess.Read,FileShare.Read)) {
                             string pSha=CopyVerified(ps,Path.Combine(packDir,pRel),ct);
                             manifest.Add(Tuple.Create(pRel.Replace('\\','/'),pSha,ps.Length));
@@ -265,28 +267,28 @@ namespace Sentinel {
                         }
                     }
 
-                    step(86,"从目标磁盘回读全部文件校验 SHA-256");
+                    step(86,Lang.T("从目标磁盘回读全部文件校验 SHA-256","Reading files back to verify SHA-256 hashes"));
                     for(int k=0;k<manifest.Count;k++) {
                         ct.ThrowIfCancellationRequested();
                         var item=manifest[k];
                         string fullPath=Path.Combine(packDir,item.Item1.Replace('/',Path.DirectorySeparatorChar));
                         using(var checkStream=new FileStream(fullPath,FileMode.Open,FileAccess.Read,FileShare.Read)) {
                             if(checkStream.Length!=item.Item3 || Util.Hash(checkStream,ct)!=item.Item2)
-                                throw new InvalidDataException("目标磁盘回读校验失败（"+item.Item1+"），请更换可靠的 U 盘或存储目录后重试。");
+                                throw new InvalidDataException(Lang.T("目标磁盘回读校验失败（","Readback failed (")+item.Item1+Lang.T("），请更换可靠的 U 盘或存储目录后重试。","). Try another USB drive or folder."));
                         }
-                        step(86+(int)(12.0*(k+1)/manifest.Count),"回读校验 "+Path.GetFileName(item.Item1));
+                        step(86+(int)(12.0*(k+1)/manifest.Count),Lang.T("回读校验 ","Verifying ")+Path.GetFileName(item.Item1));
                     }
 
                     var sumLines=new List<string> {
-                        "# PPT Sentinel 现场放映包 SHA-256 磁盘回读校验清单",
-                        "# 导出时间: "+Deck.Now(),
-                        "# 原稿指纹: "+(d.OriginalHash??d.Digest)+"  "+d.Name,
+                        Lang.T("# PPT Sentinel 现场放映包 SHA-256 磁盘回读校验清单","# PPT Sentinel stage kit SHA-256 readback manifest"),
+                        Lang.T("# 导出时间: ","# Exported: ")+Deck.Now(),
+                        Lang.T("# 原稿指纹: ","# Source hash: ")+(d.OriginalHash??d.Digest)+"  "+d.Name,
                         ""
                     };
                     foreach(var item in manifest) sumLines.Add(item.Item2.ToLowerInvariant()+"  "+item.Item1+"  ("+Util.Bytes(item.Item3)+")");
-                    File.WriteAllText(Path.Combine(packDir,"SHA256校验清单.txt"),String.Join("\r\n",sumLines)+"\r\n",new UTF8Encoding(false));
+                    File.WriteAllText(Path.Combine(packDir,Lang.T("SHA256校验清单.txt","SHA256SUMS.txt")),String.Join("\r\n",sumLines)+"\r\n",new UTF8Encoding(false));
 
-                    step(100,"打包与磁盘回读校验完成");
+                    step(100,Lang.T("打包与磁盘回读校验完成","Packing and verification complete"));
                     return new PackResult {
                         Folder=packDir,
                         Files=manifest.Count+1,
@@ -334,37 +336,37 @@ section{overflow:auto}li{list-style:none;padding:5px 0}ul{padding-left:0}
 
         public static string Report(Deck d) {
             var b=new StringBuilder();
-            b.Append(@"<!doctype html><html lang='zh-CN'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'>
-<meta http-equiv='Content-Security-Policy' content=""default-src 'none';style-src 'unsafe-inline'""><title>放映预检与节目单 · "+H(d.Name)+"</title><style>"+ReportCss+@"</style></head><body><main><header><strong>▶ &nbsp; PPT Sentinel</strong><span>放映预检报告与控台节目单　"+H(d.ScanTime)+@"</span></header>
-<h1>"+H(d.Name)+"</h1><p>"+H(Util.Bytes(d.Size))+"　·　"+H(d.Aspect)+"　·　"+d.Slides.Count+" 页，隐藏 "+(d.Slides.Count-d.Visible)+" 页　·　"+d.Media.Count(x=>x.Kind=="视频")+" 个视频，"+d.Media.Count(x=>x.Kind=="音频")+" 个音频</p>");
-            b.Append("<div class='summary'><div><b class='Error'>"+d.Errors+"</b>故障</div><div><b class='Caution'>"+d.Warnings+"</b>注意</div><div><b>"+d.Notes+"</b>提示</div><div><b>"+d.Viewed+" / "+d.Visible+"</b>彩排到达页</div><div><b>"+d.Checked.Count(x=>x)+" / "+d.Checked.Length+"</b>现场确认</div></div>");
-            if(d.Changed()) b.Append("<p class='Caution'>文稿已更改或移动。本报告对应检查时的版本，请重新检查。</p>");
-            b.Append("<h2>"+H(String.IsNullOrEmpty(d.PowerPoint)?"放映检查":d.PowerPoint)+" · "+H(d.Stage)+"</h2>");
-            b.Append("<aside>"+(d.StageTime==""?"未进行实际放映。"+H(d.BlockReason):H(d.StageTime+"　"+(d.Full?"全长":"快速")+"　"+d.StageDetail))+"<br>彩排按文件页序定位可见页，静音取样。主动试播表示调用播放后才观察到进度。全长模式观察至接近片尾，不能验证每一帧。"+H(Util.OfflineNotice)+"</aside>");
-            b.Append("<h2>检查发现</h2>");
-            if(d.Issues.Count==0) b.Append("<p>本次检查范围内未发现明显问题，仍需现场核实。</p>");
+            b.Append(@"<!doctype html><html lang="""+Lang.HtmlLang+@"""><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'>
+<meta http-equiv='Content-Security-Policy' content=""default-src 'none';style-src 'unsafe-inline'""><title>"+Lang.T("放映预检与节目单","Preflight and cue sheet")+" · "+H(d.Name)+"</title><style>"+ReportCss+@"</style></head><body><main><header><strong>▶ &nbsp; PPT Sentinel</strong><span>"+Lang.T("放映预检报告与控台节目单","Preflight report and cue sheet")+"　"+H(d.ScanTime)+@"</span></header>
+<h1>"+H(d.Name)+"</h1><p>"+H(Util.Bytes(d.Size))+"　·　"+H(d.AspectText)+"　·　"+d.Slides.Count+Lang.T(" 页，隐藏 "," slides, hidden: ")+(d.Slides.Count-d.Visible)+Lang.T(" 页　·　","   ·   ")+d.Media.Count(x=>x.Kind=="视频")+Lang.T(" 个视频，"," video, ")+d.Media.Count(x=>x.Kind=="音频")+Lang.T(" 个音频</p>"," audio</p>"));
+            b.Append("<div class='summary'><div><b class='Error'>"+d.Errors+Lang.T("</b>故障</div><div><b class='Caution'>","</b>Errors</div><div><b class='Caution'>")+d.Warnings+Lang.T("</b>注意</div><div><b>","</b>Warnings</div><div><b>")+d.Notes+Lang.T("</b>提示</div><div><b>","</b>Info</div><div><b>")+d.Viewed+" / "+d.Visible+Lang.T("</b>彩排到达页</div><div><b>","</b>Slides reached</div><div><b>")+d.Checked.Count(x=>x)+" / "+d.Checked.Length+Lang.T("</b>现场确认</div></div>","</b>Confirmed</div></div>"));
+            if(d.Changed()) b.Append(Lang.T("<p class='Caution'>文稿已更改或移动。本报告对应检查时的版本，请重新检查。</p>","<p class='Caution'>Source changed or moved. Re-check to update this snapshot.</p>"));
+            b.Append("<h2>"+H(String.IsNullOrEmpty(d.PowerPointText)?Lang.T("放映检查","Playback check"):d.PowerPointText)+" · "+H(d.StageText)+"</h2>");
+            b.Append("<aside>"+(d.StageTime==""?Lang.T("未进行实际放映。","Playback not tested.")+H(d.BlockReasonText)+H(d.StageDetailText):H(d.StageTime+"　"+(d.Full?Lang.T("全长","Full"):Lang.T("快速","Quick"))+"　"+d.StageDetailText))+Lang.T("<br>彩排按文件页序定位可见页，静音取样。主动试播表示调用播放后才观察到进度。全长模式观察至接近片尾，不能验证每一帧。","<br>Visible slides are sampled silently in file order. Manual start means progress was detected only after a play request. Full mode observes playback until near the end and cannot verify every frame.")+H(Lang.Tr(Util.OfflineNotice))+"</aside>");
+            b.Append(Lang.T("<h2>检查发现</h2>","<h2>Findings</h2>"));
+            if(d.Issues.Count==0) b.Append(Lang.T("<p>本次检查范围内未发现明显问题，仍需现场核实。</p>","<p>No obvious issues in the checks performed. Verify at the venue.</p>"));
             foreach(var issue in d.Issues.OrderByDescending(f=>f.Level).ThenBy(f=>f.Page)) {
-                b.Append("<article><strong class='"+issue.Level+"'>"+H(issue.Severity)+"　"+H(issue.Location)+"　"+H(issue.Title)+"</strong><p>"+H(issue.Evidence)+"</p>"+H(issue.Advice)+"</article>");
+                b.Append("<article><strong class='"+issue.Level+"'>"+H(issue.SeverityText)+"　"+H(issue.LocationText)+"　"+H(issue.TitleText)+"</strong><p>"+H(issue.EvidenceText)+"</p>"+H(issue.AdviceText)+"</article>");
             }
             if(d.Media.Count>0) {
-                b.Append("<h2>音视频清单</h2><section><table><thead>"+Cells("页","对象","来源 / 触发","规格 / 时长","实测","播放器记录")+"</thead><tbody>");
+                b.Append(Lang.T("<h2>音视频清单</h2><section><table><thead>","<h2>Media</h2><section><table><thead>")+Cells(Lang.T("页","Slide"),Lang.T("对象","Object"),Lang.T("来源 / 触发","Source / Trigger"),Lang.T("规格 / 时长","Specs / Duration"),Lang.T("实测","Result"),Lang.T("播放器记录","Player log"))+"</thead><tbody>");
                 foreach(var m in d.Media) {
-                    string srcTrig=m.Source+(m.Trigger!=""?" · "+m.Trigger:"");
-                    string spec=String.Join(" · ",new[]{m.Spec,m.Seconds>0?Util.Time(m.Seconds):"",m.Size>0?Util.Bytes(m.Size):""}.Where(x=>!String.IsNullOrEmpty(x)));
-                    b.Append(Cells(m.Page,m.Kind+" · "+m.Name,srcTrig,spec==""?"—":spec,m.Status,m.Evidence));
+                    string srcTrig=m.SourceText+(m.Trigger!=""?" · "+m.TriggerText:"");
+                    string spec=String.Join(" · ",new[]{m.SpecText,m.Seconds>0?Lang.Tr(Util.Time(m.Seconds)):"",m.Size>0?Util.Bytes(m.Size):""}.Where(x=>!String.IsNullOrEmpty(x)));
+                    b.Append(Cells(m.Page,m.KindText+" · "+m.NameText,srcTrig,spec==""?"—":spec,m.StatusText,m.EvidenceText));
                 }
                 b.Append("</tbody></table></section>");
             }
-            b.Append("<h2>控台节目播放清单（放映顺序）</h2><section><table><thead>"+Cells("页","节目标题 / 控台备注","换页 / 动画","本页音视频","彩排状态")+"</thead><tbody>");
+            b.Append(Lang.T("<h2>控台节目播放清单（放映顺序）</h2><section><table><thead>","<h2>Cue sheet (show order)</h2><section><table><thead>")+Cells(Lang.T("页","Slide"),Lang.T("节目标题 / 控台备注","Title / Notes"),Lang.T("换页 / 动画","Transition / Animation"),Lang.T("本页音视频","Media"),Lang.T("彩排状态","Rehearsal"))+"</thead><tbody>");
             foreach(var s in d.Slides) {
-                string cueMedia=s.Assets.Count==0?"—":String.Join("；",s.Assets.Select(m=>m.Kind+":"+Util.Trim(m.Name,18)+(m.Seconds>0?" ("+Util.Time(m.Seconds)+")":"")));
-                string stepInfo=s.Transition+(s.Clicks>0?" · "+s.Clicks+" 次点击":"");
-                b.Append("<tr><td>"+H(s.Number)+"</td><td>"+H(s.Title)+(s.Notes!=""?"<span class='sub'>备注："+H(Util.Trim(s.Notes,90))+"</span>":"")+"</td><td>"+H(stepInfo)+"</td><td>"+H(cueMedia)+"</td><td>"+H(s.Status)+"</td></tr>");
+                string cueMedia=s.Assets.Count==0?"—":String.Join(Lang.T("；"," / "),s.Assets.Select(m=>m.KindText+":"+Util.Trim(m.NameText,18)+(m.Seconds>0?" ("+Lang.Tr(Util.Time(m.Seconds))+")":"")));
+                string stepInfo=s.TransitionText+(s.Clicks>0?" · "+s.Clicks+Lang.T(" 次点击"," clicks"):"");
+                b.Append("<tr><td>"+H(s.Number)+"</td><td>"+H(s.TitleText)+(s.Notes!=""?Lang.T("<span class='sub'>备注：","<span class='sub'>Notes: ")+H(Util.Trim(s.Notes,90))+"</span>":"")+"</td><td>"+H(stepInfo)+"</td><td>"+H(cueMedia)+"</td><td>"+H(s.StatusText)+"</td></tr>");
             }
-            b.Append("</tbody></table></section><h2>现场确认</h2><ul>");
+            b.Append(Lang.T("</tbody></table></section><h2>现场确认</h2><ul>","</tbody></table></section><h2>Checklist</h2><ul>"));
             for(int i=0;i<Deck.Checklist.Length;i++)
-                b.Append("<li>"+(d.Checked[i]?"☑ 已确认　":"☐ 待确认　")+H(Deck.Checklist[i])+"</li>");
-            b.Append("</ul><footer>PPT Sentinel 0.4.0 · 离线报告与控台节目单　/　导出于 "+H(Deck.Now())+"<br>文件 SHA-256　"+H(d.OriginalHash??d.Digest)+"<br>字体依据显式声明和主题进行初筛。图片检查核对引用和文件头。未测项不代表通过，复杂动画、输出效果请手动确认。</footer></main></body></html>");
+                b.Append("<li>"+(d.Checked[i]?Lang.T("☑ 已确认　","☑ Confirmed   "):Lang.T("☐ 待确认　","☐ Pending   "))+H(Lang.Tr(Deck.Checklist[i]))+"</li>");
+            b.Append(Lang.T("</ul><footer>PPT Sentinel 0.5.0 · 离线报告与控台节目单　/　导出于 ","</ul><footer>PPT Sentinel 0.5.0 · Offline report and cue sheet / Exported ")+H(Deck.Now())+Lang.T("<br>文件 SHA-256　","<br>File SHA-256   ")+H(d.OriginalHash??d.Digest)+Lang.T("<br>字体依据显式声明和主题进行初筛。图片检查核对引用和文件头。未测项不代表通过，复杂动画、输出效果请手动确认。</footer></main></body></html>","<br>Font checks use explicit declarations and themes. Image checks cover references and headers. Untested items require review. Check complex animations and output manually.</footer></main></body></html>"));
             return b.ToString();
         }
 
@@ -374,29 +376,29 @@ section{overflow:auto}li{list-style:none;padding:5px 0}ul{padding-left:0}
             int warnDecks=decks.Count(x=>x.Errors==0 && x.Warnings>0);
             int cleanDecks=decks.Count(x=>x.Errors==0 && x.Warnings==0);
             int stagedDecks=decks.Count(x=>x.Completed);
-            b.Append(@"<!doctype html><html lang='zh-CN'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'>
-<meta http-equiv='Content-Security-Policy' content=""default-src 'none';style-src 'unsafe-inline'""><title>批量放映预检汇总 · "+decks.Count+" 份文稿</title><style>"+ReportCss+@"</style></head><body><main><header><strong>▶ &nbsp; PPT Sentinel</strong><span>批量放映预检汇总报告　"+H(Deck.Now())+@"</span></header>
-<h1>批量放映预检汇总</h1><p>共检查 "+decks.Count+" 份演示文稿　·　累计 "+decks.Sum(x=>x.Slides.Count)+" 页　·　"+decks.Sum(x=>x.Media.Count)+" 个音视频对象</p>");
-            b.Append("<div class='summary'><div><b>"+decks.Count+"</b>文稿总数</div><div><b class='Error'>"+errDecks+"</b>含故障文稿</div><div><b class='Caution'>"+warnDecks+"</b>需注意文稿</div><div><b class='Ok'>"+cleanDecks+"</b>无风险文稿</div><div><b>"+stagedDecks+" / "+decks.Count+"</b>已完成彩排</div></div>");
-            b.Append("<h2>总览清单</h2><section><table><thead>"+Cells("#","文稿名称","页数","音视频","检查状态","彩排状态","关键风险摘要")+"</thead><tbody>");
+            b.Append(@"<!doctype html><html lang="""+Lang.HtmlLang+@"""><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'>
+<meta http-equiv='Content-Security-Policy' content=""default-src 'none';style-src 'unsafe-inline'""><title>"+Lang.T("批量放映预检汇总","Batch preflight")+" · "+decks.Count+Lang.T(" 份文稿</title><style>"," decks</title><style>")+ReportCss+@"</style></head><body><main><header><strong>▶ &nbsp; PPT Sentinel</strong><span>"+Lang.T("批量放映预检汇总报告","Batch preflight report")+"　"+H(Deck.Now())+@"</span></header>
+<h1>"+Lang.T("批量放映预检汇总</h1><p>共检查","Batch preflight</h1><p>Checked")+" "+decks.Count+Lang.T(" 份演示文稿　·　累计 "," decks   ·   ")+decks.Sum(x=>x.Slides.Count)+Lang.T(" 页　·　","   ·   ")+decks.Sum(x=>x.Media.Count)+Lang.T(" 个音视频对象</p>"," media</p>"));
+            b.Append("<div class='summary'><div><b>"+decks.Count+Lang.T("</b>文稿总数</div><div><b class='Error'>","</b>Decks</div><div><b class='Error'>")+errDecks+Lang.T("</b>含故障文稿</div><div><b class='Caution'>","</b>With errors</div><div><b class='Caution'>")+warnDecks+Lang.T("</b>需注意文稿</div><div><b class='Ok'>","</b>With warnings</div><div><b class='Ok'>")+cleanDecks+Lang.T("</b>无风险文稿</div><div><b>","</b>Clean</div><div><b>")+stagedDecks+" / "+decks.Count+Lang.T("</b>已完成彩排</div></div>","</b>Rehearsed</div></div>"));
+            b.Append(Lang.T("<h2>总览清单</h2><section><table><thead>","<h2>Overview</h2><section><table><thead>")+Cells("#",Lang.T("文稿名称","Deck"),Lang.T("页数","Slides"),Lang.T("音视频","Media"),Lang.T("检查状态","Status"),Lang.T("彩排状态","Rehearsal"),Lang.T("关键风险摘要","Key risks"))+"</thead><tbody>");
             for(int i=0;i<decks.Count;i++) {
                 var d=decks[i];
-                string badge=d.Errors>0?("故障 "+d.Errors):d.Warnings>0?("注意 "+d.Warnings):"通过";
-                var topIssues=d.Issues.Where(x=>x.Level!=Level.Note).OrderByDescending(x=>x.Level).Take(2).Select(x=>x.Location+x.Title).ToArray();
-                string summary=topIssues.Length>0?String.Join("；",topIssues):(d.Notes>0?d.Notes+" 项提示":"未发现明显风险");
-                b.Append(Cells(i+1,d.Name,d.Visible+"/"+d.Slides.Count,d.Media.Count,badge,d.Stage,summary));
+                string badge=d.Errors>0?(Lang.T("故障 ","Errors: ")+d.Errors):d.Warnings>0?(Lang.T("注意 ","Warnings: ")+d.Warnings):Lang.T("通过","Passed");
+                var topIssues=d.Issues.Where(x=>x.Level!=Level.Note).OrderByDescending(x=>x.Level).Take(2).Select(x=>x.LocationText+Lang.T(""," · ")+x.TitleText).ToArray();
+                string summary=topIssues.Length>0?String.Join(Lang.T("；"," / "),topIssues):(d.Notes>0?d.Notes+Lang.T(" 项提示"," tips"):Lang.T("未发现明显风险","No obvious risks"));
+                b.Append(Cells(i+1,d.Name,d.Visible+"/"+d.Slides.Count,d.Media.Count,badge,d.StageText,summary));
             }
             b.Append("</tbody></table></section>");
             var attention=decks.Where(x=>x.Errors>0 || x.Warnings>0).ToList();
-            b.Append("<h2>需处理文稿明细</h2>");
-            if(attention.Count==0) b.Append("<p>所有文稿均未检出故障或注意项，仍建议在现场核实投影与音响输出。</p>");
+            b.Append(Lang.T("<h2>需处理文稿明细</h2>","<h2>Decks requiring attention</h2>"));
+            if(attention.Count==0) b.Append(Lang.T("<p>所有文稿均未检出故障或注意项，仍建议在现场核实投影与音响输出。</p>","<p>No errors or warnings. Check projection and sound at the venue.</p>"));
             foreach(var d in attention) {
-                b.Append("<article><strong>"+H(d.Name)+"</strong><p>"+d.Slides.Count+" 页 · "+d.Media.Count+" 个媒体 · SHA-256 "+H((d.OriginalHash??d.Digest).Substring(0,16))+"…</p>");
+                b.Append("<article><strong>"+H(d.Name)+"</strong><p>"+d.Slides.Count+Lang.T(" 页 · "," slides · ")+d.Media.Count+Lang.T(" 个媒体 · SHA-256 "," media · SHA-256 ")+H((d.OriginalHash??d.Digest).Substring(0,16))+"…</p>");
                 foreach(var iss in d.Issues.Where(x=>x.Level!=Level.Note).OrderByDescending(x=>x.Level).ThenBy(x=>x.Page).Take(12))
-                    b.Append("<p><span class='"+iss.Level+"'>["+H(iss.Severity)+" · "+H(iss.Location)+"]</span> "+H(iss.Title)+" — "+H(iss.Evidence)+"（"+H(iss.Advice)+"）</p>");
+                    b.Append("<p><span class='"+iss.Level+"'>["+H(iss.SeverityText)+" · "+H(iss.LocationText)+"]</span> "+H(iss.TitleText)+" — "+H(iss.EvidenceText)+Lang.T("（"," (")+H(iss.AdviceText)+Lang.T("）",")")+"</p>");
                 b.Append("</article>");
             }
-            b.Append("<footer>PPT Sentinel 0.4.0 · 批量预检汇总报告　/　导出于 "+H(Deck.Now())+"<br>"+H(Util.OfflineNotice)+"</footer></main></body></html>");
+            b.Append(Lang.T("<footer>PPT Sentinel 0.5.0 · 批量预检汇总报告　/　导出于 ","<footer>PPT Sentinel 0.5.0 · Batch summary / Exported ")+H(Deck.Now())+"<br>"+H(Lang.Tr(Util.OfflineNotice))+"</footer></main></body></html>");
             return b.ToString();
         }
     }

@@ -18,3 +18,8 @@ Desktop.ini
 .idea/
 __pycache__/
 *.pyc
+bin/
+obj/
+/dist/*.tar.gz
+/dist/win-x86/
+/dist/win-arm64/

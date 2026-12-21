@@ -24,6 +24,11 @@ try {
     & .\build\Verify.exe check
     if ($LASTEXITCODE -ne 0) { throw "Verify.exe check failed ($LASTEXITCODE)" }
 
+    & .\build\Verify.exe ui en
+    if ($LASTEXITCODE -ne 0) { throw 'English UI failed' }
+    foreach($name in 'home','findings','batch','small-home','small-risk'){
+        Copy-Item -LiteralPath "qa/en-$name.png" -Destination "docs/images/en-$name.png"
+    }
     if ($SkipPowerPoint) {
         Write-Host '[4/6] Running WPF UI automation (static mode, -SkipPowerPoint)...'
         & .\build\Verify.exe ui
@@ -83,14 +88,23 @@ try {
             & powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\portable.ps1 -Exe $isoExe -Playback
         }
         if ($LASTEXITCODE -ne 0) { throw "portable.ps1 failed ($LASTEXITCODE)" }
-        $cliOut = & $isoExe --cli '.\assets\Sample.pptx' | Out-String
+        $cliOut = & $isoExe --cli --lang zh '.\assets\Sample.pptx' | Out-String
         if ($LASTEXITCODE -ne 0 -or $cliOut -notmatch 'Sample\.pptx') { throw "CLI smoke check failed ($LASTEXITCODE): $cliOut" }
+        foreach($arg in '--help','.\assets\Sample.pptx') {
+            $output = & $isoExe --cli --lang en $arg | Out-String
+            if ($LASTEXITCODE -ne 0 -or $output -match '[一-龥]' -or $output -notmatch 'Usage:|slides') {throw "English CLI failed: $output"}
+        }
         Write-Host 'PASS CLI headless check'
     } finally {
         Remove-Item -LiteralPath $isoDir -Recurse -Force -ErrorAction SilentlyContinue
     }
 
     $shots=@{home='home';batch='batch';results='findings';played='stage-played';preview='slide-preview';gallery='slides-gallery';export='export-usb';report='offline-report'}
+    if (!$SkipPowerPoint) {
+        foreach($name in 'stage-played','slide-preview','export-usb'){
+            Copy-Item -LiteralPath "qa/en-$name.png" -Destination "docs/images/en-$name.png"
+        }
+    }
     if (!$SkipBrowser -and !$SkipPowerPoint) {
         foreach($key in $shots.Keys){Copy-Item -LiteralPath "qa/$key.png" -Destination ("docs/images/"+$shots[$key]+".png")}
     }

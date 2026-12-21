@@ -1,0 +1,110 @@
+name: Release
+on:
+  push:
+    tags: ['v*']
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  version:
+    # Bootstrap only the reviewed v0.5.0 main transition. Subsequent releases require a tag.
+    if: >-
+      github.ref_type == 'tag' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') || (github.event_name == 'push' && github.event.before == 'bb4abf52ef78a9b022e707c92a99a8ed7f42077c' && github.event.head_commit.message == 'feat: v0.5.0 bilingual zh/en UI and multi-platform release matrix')
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+    steps:
+      - id: version
+        run: |
+          tag=v0.5.0
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then tag="$GITHUB_REF_NAME"; fi
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ && "$tag" != v0.4.0 ]]
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+  windows:
+    needs: version
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and verify all Windows architectures
+        shell: powershell
+        run: .\scripts\package.ps1 -Zip -AllWindows -Tag '${{ needs.version.outputs.tag }}'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          if-no-files-found: error
+          path: |
+            dist/PPT Sentinel.exe
+            dist/PPT-Sentinel-*-win-*.zip
+  cli:
+    needs: version
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-latest, rid: linux-x64}
+          - {os: macos-latest, rid: osx-arm64}
+          - {os: ubuntu-24.04-arm, rid: linux-arm64}
+          - {os: macos-15-intel, rid: osx-x64}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Build, publish and smoke-test
+        run: bash scripts/publish-cli.sh "${{ matrix.rid }}" "${{ needs.version.outputs.tag }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.rid }}
+          path: dist/PPT-Sentinel-*-${{ matrix.rid }}.*
+          if-no-files-found: error
+  release:
+    needs: [version, windows, cli]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ needs.version.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+      - name: Verify assets and pin the annotated tag
+        run: |
+          cd artifacts
+          test "$(find . -type f | wc -l)" -eq 8
+          for rid in win-x64 win-x86 win-arm64 osx-x64 osx-arm64; do test -s "PPT-Sentinel-$TAG-$rid.zip"; done
+          for rid in linux-x64 linux-arm64; do test -s "PPT-Sentinel-$TAG-$rid.tar.gz"; done
+          test -s "PPT Sentinel.exe"
+          # GitHub normalizes spaces in uploaded asset names.
+          mv "PPT Sentinel.exe" PPT.Sentinel.exe
+          sha256sum -- * > SHA256SUMS.txt
+          cd ..
+          if git rev-parse --verify -q "refs/tags/$TAG" >/dev/null; then
+            test "$(git rev-list -1 "$TAG")" = "$(git rev-parse HEAD)"
+          else
+            git -c user.name=github-actions[bot] -c user.email=41898282+github-actions[bot]@users.noreply.github.com tag -a "$TAG" -m "PPT Sentinel $TAG"
+            git push origin "refs/tags/$TAG"
+          fi
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.TAG }}
+          name: PPT Sentinel ${{ env.TAG }}
+          make_latest: true
+          fail_on_unmatched_files: true
+          files: artifacts/*
+          body: |
+            English / 简体中文 · Switch instantly with EN / 中文 or use `--lang en|zh|auto`.
+
+            | OS / 系统 | Downloads / 下载 | Features / 功能 |
+            | --- | --- | --- |
+            | Windows | win-x64, win-x86, win-arm64 (AnyCPU, .NET Framework 4.8.1) | GUI, CLI, muted rehearsal, visual diff / 静音彩排与画面对比 |
+            | macOS | osx-arm64, osx-x64 | Self-contained CLI / 独立命令行 |
+            | Linux | linux-x64, linux-arm64 | Self-contained CLI / 独立命令行 |
+
+            All platforms support static inspection, offline reports and verified stage kits. 所有平台均支持静态预检、离线报告及回读校验放映包。实际彩排需要 Windows 和 PowerPoint 或 WPS。

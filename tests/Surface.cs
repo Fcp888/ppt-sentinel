@@ -55,15 +55,52 @@ namespace Sentinel {
             button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Pump();
         }
+        static void EnglishScreen(MainWindow w,string name) {
+            Capture(w,"en-"+name);
+            string labels=w.Title+" "+String.Join(" ",Tree(w).OfType<Button>().Where(b=>b.IsVisible).Select(b=>AutomationProperties.GetName(b)));
+            labels+=" "+String.Join(" ",Tree(w).OfType<TextBlock>().Where(t=>t.IsVisible && t.Text!="中文").Select(t=>t.Text));
+            foreach(string literal in "现场放映测试|开场短片|音乐提示|计时与换页|备用环节|结束画面|开场动画|现场提示音".Split('|'))
+                labels=labels.Replace(literal,"");
+            var leak=System.Text.RegularExpressions.Regex.Match(labels,".{0,15}[一-龥].{0,15}");
+            Expect(!leak.Success,"English "+name+" "+leak.Value);
+        }
         static int UI(string[] args) {
             var a=new Application{ShutdownMode=ShutdownMode.OnExplicitShutdown};
             a.DispatcherUnhandledException+=(o,e)=>{ File.AppendAllText("qa/exception.log",e.Exception.GetType().Name+" "+e.Exception.Message+"\n"+e.Exception.StackTrace+"\n"); Console.Error.WriteLine(e.Exception.Message);e.Handled=true;fails++;};
             SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(a.Dispatcher));
+            Lang.Set(args.Contains("en"));
             var w=new MainWindow();
             try {
                 w.WindowStartupLocation=WindowStartupLocation.Manual;w.ShowActivated=false;w.ShowInTaskbar=false;
                 w.Left=-5500;w.Top=-8200;w.Width=1190;w.Height=806;
-                w.Show();Pump();Capture(w,"home");
+                w.Show();Pump();
+                if(args.Contains("en")) {
+                    Click(w,"Switch language");Click(w,"切换语言");
+                    EnglishScreen(w,"home");
+                    w.Width=902;w.Height=590;EnglishScreen(w,"small-home");
+                    w.Width=1190;w.Height=806;
+                    Click(w,"Try Sample");Wait(w);
+                    EnglishScreen(w,"findings");
+                    var model=w.Model;
+                    Click(w,"Switch language");
+                    Expect(w.Model==model && model!=null,"live language switch retains deck");
+                    Click(w,"幻灯片");Click(w,"切换语言");Click(w,"Findings");
+                    w.Width=902;w.Height=590;
+                    foreach(string tabName in new[]{"Slides","Media","Rehearsal","Checklist"}) {
+                        Click(w,tabName);
+                        EnglishScreen(w,"small-"+tabName);
+                    }
+                    w.LoadFile("qa/risk.pptx");Wait(w);EnglishScreen(w,"small-risk");
+                    w.Width=1190;w.Height=806;
+                    w.LoadBatch(new[]{"assets/Sample.pptx","qa/risk.pptx","qa/uhd-4k.pptx","qa/offscreen-audio.pptx","qa/clean.pptx","qa/standard.pptx"});
+                    Wait(w);EnglishScreen(w,"batch");
+                    w.Width=902;w.Height=590;
+                    EnglishScreen(w,"small-batch");
+                    Click(w,"Switch language");
+                    Expect(w.BatchCount==6 && w.Title.Contains("批量巡检"),"batch toggle retains list");
+                    return fails==0?0:1;
+                }
+                Capture(w,"home");
                 Click(w,"体验示例");Wait(w);
                 Expect(w.Model!=null && w.Model.Slides.Count==6,"sample flow");
                 Capture(w,"results");
@@ -107,6 +144,11 @@ namespace Sentinel {
                     Expect(w.Model.Completed && w.Model.Viewed==2 && w.Model.Media.All(m=>m.Passed),"media-only fast stage");
                     Click(w,"快速彩排");Pump(950);Capture(w,"loading");
                     Wait(w,90);Capture(w,"played");Expect(w.Model.Completed&&w.Model.Media.All(m=>m.Passed),"media and UI through worker");
+                    Click(w,"切换语言");
+                    EnglishScreen(w,"stage-played");
+                    Click(w,"View Video 开场动画");Capture(w,"en-slide-preview");w.TestCloseDialog();
+                    Click(w,"Export");Capture(w,"en-export-usb");w.TestCloseDialog();
+                    Click(w,"Switch language");
                     Click(w,"查看视频 开场动画");Capture(w,"preview");
                     Click(w,"单独彩排本页");Wait(w,60);
                     Expect(w.Model.Slides[1].Observed=="已到达" && w.Model.Media[0].Passed,"single-slide instant re-rehearsal");
@@ -117,7 +159,7 @@ namespace Sentinel {
                     Expect(!w.Model.Completed&&w.Model.Stage=="彩排已停止","cancel real worker");
                     Capture(w,"cancelled");
                 }
-            } catch(Exception e) { Console.Error.WriteLine(e.GetType().Name+" "+e.Message+"\n"+e.StackTrace);fails++; } finally {w.Close();a.Shutdown();}
+            } catch(Exception e) { Console.Error.WriteLine(e.GetType().Name+" "+e.Message+"\n"+e.StackTrace);fails++; } finally {w.Close();a.Shutdown();Lang.Set(false);}
             return fails==0?0:1;
         }
     }

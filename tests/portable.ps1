@@ -4,7 +4,7 @@ $ErrorActionPreference = 'Stop'
 $path = (Resolve-Path -LiteralPath $Exe).Path
 Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
 $root = [Windows.Automation.AutomationElement]::RootElement
-$proc = Start-Process -FilePath $path -ArgumentList '--sample' -PassThru -WindowStyle Hidden
+$proc = Start-Process -FilePath $path -ArgumentList '--lang zh --sample' -PassThru -WindowStyle Hidden
 $byProcess = [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::ProcessIdProperty, $proc.Id)
 function Find-SentinelWindow {
     $root.FindFirst([Windows.Automation.TreeScope]::Children, $byProcess)
@@ -43,7 +43,7 @@ try {
     Invoke-SentinelButton '检查结果'
     Invoke-SentinelButton '返回首页'
     $null=Find-SentinelItem '选择文稿'
-    $cliText = & $Exe --cli --engine auto --password FixtureOnly '.\qa\standard.pptx' | Out-String
+    $cliText = & $Exe --cli --lang zh --engine auto --password FixtureOnly '.\qa\standard.pptx' | Out-String
     if ($cliText -match 'FixtureOnly' -or $cliText -notmatch 'standard\.pptx \| 6') { throw 'Protected CLI scan failed' }
     Write-Output 'PASS protected CLI scan'
     Write-Output 'PASS independent EXE and embedded sample'

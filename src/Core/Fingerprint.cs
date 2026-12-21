@@ -1,3 +1,13 @@
+#if CROSS_PLATFORM
+namespace Sentinel {
+    internal static class Fingerprint {
+        internal static void Compare(Deck d,int only) {
+            if(System.IO.File.Exists(d.OriginalPath+".sentinel-fp.json"))
+                d.StageDetail=Lang.T("画面基准比对需在 Windows 桌面版运行。","Visual comparison requires the Windows desktop app.");
+        }
+    }
+}
+#else
 using System;
 using System.IO;
 using System.Linq;
@@ -107,3 +117,5 @@ namespace Sentinel {
         }
     }
 }
+
+#endif

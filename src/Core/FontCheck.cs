@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+#if !CROSS_PLATFORM
 using System.Windows.Media;
+#endif
 using System.Xml.Linq;
 
 namespace Sentinel {
@@ -9,10 +11,15 @@ namespace Sentinel {
         readonly HashSet<string> embedded=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         static readonly Lazy<HashSet<string>> installed=new Lazy<HashSet<string>>(() => {
             var result=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+#if !CROSS_PLATFORM
             foreach(var family in Fonts.SystemFontFamilies) {
                 result.Add(family.Source);
                 try {foreach(string name in family.FamilyNames.Values) result.Add(name);} catch {}
             }
+#else
+            result.UnionWith(common);
+            result.UnionWith(symbols);
+#endif
             return result;
         });
         static readonly HashSet<string> symbols=new HashSet<string>("Wingdings|Wingdings 2|Wingdings 3|Webdings|Symbol|Segoe MDL2 Assets|Segoe Fluent Icons|Marlett".Split('|'),StringComparer.OrdinalIgnoreCase);
@@ -90,6 +97,11 @@ namespace Sentinel {
         }
         void FinalFonts() {
             foreach(var s in d.Slides) {
+#if CROSS_PLATFORM
+                var custom=s.Fonts.Where(x=>!embedded.Contains(x)&&!Standard(x)).ToArray();
+                if(custom.Length>0)
+                    d.Issue(s.Number,s.Hidden?Level.Note:Level.Caution,"字体","使用了非系统自带字体且未嵌入",String.Join("、",custom),"建议嵌入字体、改用通用字体或转为图片。");
+#else
                 var custom=s.Fonts.Where(x=>!embedded.Contains(x)&&!Standard(x)&&installed.Value.Contains(x)).ToArray();
                 if(custom.Length>0) {
                     var cSamples=custom.Where(m=>s.FontSamples.ContainsKey(m) && s.FontSamples[m]!="")
@@ -106,6 +118,7 @@ namespace Sentinel {
                     d.Issue(s.Number,s.Hidden?Level.Note:Level.Caution,"字体","本机可能缺少字体",String.Join("、",missing),
                         where+"请核对字体替代和换行。可换用通用字体，或在许可允许时嵌入字体。");
                 }
+#endif
             }
         }
     }

@@ -115,7 +115,7 @@ namespace Sentinel {
         }
         static Border Divider(bool tall=false) {return tall?new Border{Background=B(Edge),Width=1,Height=18}:new Border{Background=B(Edge),Height=1};}
         static FrameworkElement Chip(string text,string color=Blue,string fill=Light) {
-            var b=PanelOf(T(text,12,color,true),fill,6,null);
+            var b=PanelOf(T(text,12,color,true,Lang.IsEn),fill,6,null);
             b.Padding=new Thickness(9,4,9,4);b.HorizontalAlignment=HorizontalAlignment.Left;b.VerticalAlignment=VerticalAlignment.Center;return b;
         }
         static Border Square(string name,string color=Blue,string background=Light,double side=40) {

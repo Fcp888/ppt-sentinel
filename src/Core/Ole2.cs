@@ -77,6 +77,20 @@ namespace Sentinel {
         }
     }
     public sealed partial class Scanner {
+        static string LegacyFontWarning(string name) {
+#if CROSS_PLATFORM
+            return "使用了非系统自带字体且未嵌入";
+#else
+            return installed.Value.Contains(name)?"非标准字体":"本机可能缺少字体";
+#endif
+        }
+        static Encoding LegacyEncoding() {
+#if CROSS_PLATFORM
+            return CodePagesEncodingProvider.Instance.GetEncoding(1252);
+#else
+            return Encoding.GetEncoding(1252);
+#endif
+        }
         internal static Deck BinaryDeck(string path,CancellationToken ct){
             using(var f=File.OpenRead(path)){
                 var ole=new Ole2(f);
@@ -94,7 +108,7 @@ namespace Sentinel {
                     if(type==1006){if(page>=3000)throw new InvalidDataException("旧版页数超限");page++;d.Slides.Add(new Slide{Number=page,Title="第 "+page+" 页"});}
                     if(ver==15)continue;
                     if(type==4000||type==4008||type==4026){
-                        string text=(type==4008?Encoding.GetEncoding(1252):Encoding.Unicode).GetString(b,p,len).Split('\0')[0];
+                        string text=(type==4008?LegacyEncoding():Encoding.Unicode).GetString(b,p,len).Split('\0')[0];
                         if(type==4026&&(text.Contains("://")||text.Contains("\\")||text.Contains("/")))d.Issue(page,Level.Note,"链接","旧版链接或字符串",Util.Trim(text,80),"核对外部引用");
                         else if(text.Any(c=>c==65533||c>=57344&&c<=63743))d.Issue(page,Level.Error,"字体","旧版文本包含损坏或私用区字符",Util.Trim(text,60),"核对原文");
                         if(page>0)d.Slides.Last().Notes=Util.Trim(d.Slides.Last().Notes+" "+text,2000);
@@ -102,7 +116,7 @@ namespace Sentinel {
                     if(type==4023&&len>=64){
                         string name=Encoding.Unicode.GetString(b,p,64).Split('\0')[0].Trim();
                         if(name.Length>0 && !name.StartsWith("+") && (!installed.Value.Contains(name)||!Standard(name)) && !d.Issues.Any(i=>i.Group=="字体"&&i.Evidence==name))
-                            d.Issue(0,Level.Caution,"字体",installed.Value.Contains(name)?"非标准字体":"本机可能缺少字体",name,"核对字体");
+                            d.Issue(0,Level.Caution,"字体",LegacyFontWarning(name),name,"核对字体");
                     }
                     if(type==4100||type==4101||type==4102||type==4103||type==4055)d.Issue(page,Level.Note,"外链","旧版媒体或超链接记录",type.ToString(),"核对原文件");
                     p+=len;

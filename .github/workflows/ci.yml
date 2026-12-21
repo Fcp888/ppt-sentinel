@@ -1,5 +1,9 @@
-name: Windows preflight
-on: [push, pull_request, workflow_dispatch]
+name: Preflight
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -28,11 +32,31 @@ jobs:
       - name: Check static scanner, WPF and portable launch
         run: powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\test.ps1 -SkipPowerPoint -SkipBrowser
       - name: Package portable build
-        run: powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\package.ps1 -Zip
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\package.ps1 -Zip -AllWindows
       - uses: actions/upload-artifact@v4
         with:
-          name: PPT-Sentinel-win-x64
+          name: windows
           if-no-files-found: error
           path: |
             dist/PPT-Sentinel-*.zip
             dist/SHA256SUMS.txt
+  cli:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-latest, rid: linux-x64}
+          - {os: macos-latest, rid: osx-arm64}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Build, publish and smoke-test
+        run: bash scripts/publish-cli.sh "${{ matrix.rid }}" "v0.5.0"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.rid }}
+          path: dist/PPT-Sentinel-*-${{ matrix.rid }}.*
+          if-no-files-found: error

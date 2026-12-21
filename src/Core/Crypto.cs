@@ -11,12 +11,24 @@ namespace Sentinel {
         public PasswordRequiredException(bool wrong=false,bool legacy=false):base(legacy?"旧版 RC4 加密文稿请先在 Office 中解密另存":wrong?"密码错误，请重试":"需要输入文稿打开密码"){Legacy=legacy;}
     }
     internal static class Crypto {
+        static HMAC Mac(string name) {
+            switch(name) {
+                case "SHA1": return new HMACSHA1();
+                case "SHA256": return new HMACSHA256();
+                case "SHA384": return new HMACSHA384();
+                case "SHA512": return new HMACSHA512();
+                default: throw new InvalidDataException("不支持的散列算法");
+            }
+        }
         static byte[] Fit(byte[] b,int n){return b.Concat(Enumerable.Repeat((byte)0x36,n)).Take(n).ToArray();}
         static byte[] AES(byte[] data,byte[] key,byte[] iv=null){
             if(data==null||data.Length==0||(data.Length&15)!=0)throw new InvalidDataException("加密数据块长度异常");
             try{
-                using(var aes=new AesManaged{Padding=PaddingMode.None,Mode=iv==null?CipherMode.ECB:CipherMode.CBC})
-                using(var dec=aes.CreateDecryptor(key,iv??new byte[16]))return dec.TransformFinalBlock(data,0,data.Length);
+                using(var aes=Aes.Create()) {
+                    aes.Padding=PaddingMode.None;
+                    aes.Mode=iv==null?CipherMode.ECB:CipherMode.CBC;
+                    using(var dec=aes.CreateDecryptor(key,iv??new byte[16]))return dec.TransformFinalBlock(data,0,data.Length);
+                }
             }catch(CryptographicException){throw new InvalidDataException("加密容器参数或数据异常");}
         }
         static byte[] Derive(HashAlgorithm h,string password,byte[] salt,int count,CancellationToken ct){
@@ -58,7 +70,7 @@ namespace Sentinel {
                 Func<byte[],byte[]> iv=b=>Fit(h.ComputeHash(seed.Concat(b).ToArray()),16);
                 var integrity=root.Elements().First(x=>x.Name.LocalName=="dataIntegrity");
                 byte[] mk=AES(B(integrity,"encryptedHmacKey"),key,iv(BitConverter.GetBytes(0xf6e1b90c01adb25fUL))).Take(h.HashSize/8).ToArray();
-                using(var mac=HMAC.Create("HMAC"+(string)kd.Attribute("hashAlgorithm"))){
+                using(var mac=Mac((string)kd.Attribute("hashAlgorithm"))){
                     mac.Key=mk;
                     if(!mac.ComputeHash(data).SequenceEqual(AES(B(integrity,"encryptedHmacValue"),key,iv(BitConverter.GetBytes(0x33842cb2027f67a0UL))).Take(h.HashSize/8)))throw new InvalidDataException("加密文稿完整性校验失败");
                 }

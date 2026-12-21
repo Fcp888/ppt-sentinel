@@ -134,6 +134,17 @@ namespace Sentinel {
         public static string LocalPath(string file,string target) {
             try {
                 string raw=target;
+#if CROSS_PLATFORM
+                if(raw.StartsWith("file:",StringComparison.OrdinalIgnoreCase)) {
+                    Uri uri;
+                    if(!Uri.TryCreate(raw,UriKind.Absolute,out uri) || !uri.IsFile || uri.Host!="" || uri.IsUnc) return null;
+                    raw=uri.LocalPath;
+                } else raw=Uri.UnescapeDataString(raw);
+                if(raw.Contains(":") || raw.Contains("\\") || raw.StartsWith("//")) return null;
+                string p=Path.GetFullPath(raw,Path.GetDirectoryName(Path.GetFullPath(file)));
+                string cur="/";
+                foreach(string part in p.Substring(1).Split('/')) {
+#else
                 if (raw.StartsWith(@"\\") || raw.StartsWith("//") || raw.StartsWith("/") || raw.StartsWith(@"\")) return null;
                 Uri uri;
                 if (Uri.TryCreate(raw,UriKind.Absolute,out uri)) {
@@ -149,6 +160,7 @@ namespace Sentinel {
                 if (drive.DriveType!=DriveType.Fixed && drive.DriveType!=DriveType.Removable) return null;
                 string cur=p.Substring(0,3);
                 foreach(string part in p.Substring(3).Split('\\')) {
+#endif
                     cur=Path.Combine(cur,part);
                     try { if((File.GetAttributes(cur)&FileAttributes.ReparsePoint)!=0) return null; }
                     catch(FileNotFoundException) {break;}
@@ -157,6 +169,10 @@ namespace Sentinel {
                 return p;
             } catch {return null;}
         }
+#if CROSS_PLATFORM
+        public static bool Marked(string file) {return false;}
+        public static bool Unblock(string file) {return false;}
+#else
         [DllImport("kernel32.dll",CharSet=CharSet.Unicode,SetLastError=true)]
         static extern IntPtr FindFirstStreamW(string path, int level, out StreamData rec, int flags);
         [DllImport("kernel32.dll",CharSet=CharSet.Unicode,SetLastError=true)]
@@ -185,5 +201,6 @@ namespace Sentinel {
                 return Marshal.GetLastWin32Error()!=38;
             } finally {FindClose(h);}
         }
+#endif
     }
 }

@@ -10,6 +10,32 @@ namespace Sentinel {
     public enum Level { Note, Caution, Error }
 
     public class Finding {
+        public string LocationText {get{return Lang.Tr(Location);}}
+        public string TitleText {get{return Lang.Tr(Title);}}
+        public string SeverityText {get{return Lang.Tr(Severity);}}
+        public string AdviceText {get{return Lang.Tr(Advice);}}
+        public string EvidenceText {
+            get {
+                if(!Lang.IsEn || String.IsNullOrEmpty(Evidence)) return Evidence;
+                if(Group=="字体" && !Evidence.StartsWith("未声明符号字体",StringComparison.Ordinal)) return Evidence;
+                if(Title=="隐藏幻灯片" && Evidence!="第 "+Page+" 页") return Evidence;
+                if(Evidence.StartsWith("平均差异 ",StringComparison.Ordinal)) return Lang.Tr(Evidence);
+                if(Group=="图片" && Title!="图片资源缺失" || Title=="旧版链接或字符串" || Title=="跨软件排版需核对") return Evidence;
+                int split=Evidence.IndexOf(" · ",StringComparison.Ordinal);
+                if(split>0 && (Title.EndsWith("链接失效",StringComparison.Ordinal) || Title.EndsWith("依赖外部文件",StringComparison.Ordinal)))
+                    return Lang.Tr(Evidence.Substring(0,split))+Evidence.Substring(split);
+                if(split>0 && (Group=="媒体" || Group=="实测" || Group=="声音"))
+                    return Lang.MediaName(Evidence.Substring(0,split))+Lang.Tr(Evidence.Substring(split));
+                if(Group=="声音" || Group=="播放" || Group=="媒体") {
+                    foreach(string suffix in new[]{" 的音量为零或已静音。"," 预设音量仅 "," 设为循环播放直至停止。"," 位于幻灯片画布之外"," 设为放映时隐藏"," 的实际内容是"," 的文件结构异常"}) {
+                        int index=Evidence.LastIndexOf(suffix,StringComparison.Ordinal);
+                        if(index>0) return Lang.MediaName(Evidence.Substring(0,index))+Lang.Tr(Evidence.Substring(index));
+                    }
+                }
+                return Lang.Tr(Evidence);
+            }
+        }
+        public string GroupText {get{return Lang.Tr(Group);}}
         public int Page;
         public Level Level;
         public string Group, Title, Evidence, Advice;
@@ -18,6 +44,13 @@ namespace Sentinel {
     }
 
     public class Media {
+        public string NameText {get{return Lang.MediaName(Name);}}
+        public string SourceText {get{return Lang.Tr(Source);}}
+        public string TriggerText {get{return Lang.Tr(Trigger);}}
+        public string EvidenceText {get{return Lang.Tr(Evidence);}}
+        public string KindText {get{return Lang.Tr(Kind);}}
+        public string StatusText {get{return Lang.Tr(Status);}}
+        public string SpecText {get{return Lang.Tr(Spec);}}
         public int Page, Shape, Width, Height;
         public string Name, Part, Format = "", Kind, Link, Trigger = "", Result = "", Evidence = "";
         public long Size;
@@ -35,6 +68,10 @@ namespace Sentinel {
     }
 
     public class Slide {
+        public string TitleText {get{return Title=="第 "+Number+" 页"?Lang.Tr(Title):Title;}}
+        public string TransitionText {get{return Lang.Tr(Transition);}}
+        public string StatusText {get{return Lang.Tr(Status);}}
+        public string ObservedText {get{return Lang.Tr(Observed);}}
         public int Number, Clicks, Pictures;
         public bool Hidden;
         public string Title, Transition, PreviewDiff, PreviewEnd, Preview, Observed = "", Notes = "";
@@ -47,6 +84,11 @@ namespace Sentinel {
     public enum StageMode { Quick, Full, MediaOnly, SinglePage }
 
     public class Deck {
+        public string StageText {get{return Lang.Tr(Stage);}}
+        public string StageDetailText {get{return Lang.Tr(StageDetail);}}
+        public string PowerPointText {get{return Lang.Tr(PowerPoint);}}
+        public string BlockReasonText {get{return Lang.Tr(BlockReason);}}
+        public string AspectText {get{return Lang.Tr(Aspect);}}
         public string OriginalPath, ConvertedPath, OriginalHash, ConversionFolder;
         public string Path, Name, Digest, Aspect, ScanTime = Now(), StageTime = "", Stage = "未彩排", StageDetail = "";
         public string Scratch, PowerPoint = "", BlockReason = "";

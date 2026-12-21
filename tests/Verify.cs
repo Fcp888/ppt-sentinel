@@ -13,6 +13,7 @@ namespace Sentinel {
         }
         [STAThread]
         public static int Main(string[] args) {
+            Lang.Set(false);
             Console.OutputEncoding=new UTF8Encoding(false);
             try {
                 if(args.Length>0 && args[0]=="guard") {

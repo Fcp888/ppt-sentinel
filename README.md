@@ -1,8 +1,32 @@
 **简体中文** · [English](README_EN.md)
 
-![Version](https://img.shields.io/badge/version-v0.4.0-295CE5) ![Platform](https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-0078D4) ![Zero Dependencies](https://img.shields.io/badge/dependencies-zero%20(.NET%204.8%20native)-087E67) [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+![Version](https://img.shields.io/badge/version-v0.5.0-295CE5) ![Platforms](https://img.shields.io/badge/Windows%20%7C%20macOS%20%7C%20Linux-0078D4) [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 # PPT Sentinel —— PPT 放映事故预检与现场控台助手
+
+## 下载 · v0.5.0
+
+| 平台 | 压缩包 | 功能 |
+| --- | --- | --- |
+| Windows 10/11 x64 | [win-x64](https://github.com/Fcp888/ppt-sentinel/releases/download/v0.5.0/PPT-Sentinel-v0.5.0-win-x64.zip) | GUI + CLI · .NET Framework 4.8 |
+| Windows 10 x86 | [win-x86](https://github.com/Fcp888/ppt-sentinel/releases/download/v0.5.0/PPT-Sentinel-v0.5.0-win-x86.zip) | GUI + CLI · .NET Framework 4.8 |
+| Windows 11 ARM64 | [win-arm64](https://github.com/Fcp888/ppt-sentinel/releases/download/v0.5.0/PPT-Sentinel-v0.5.0-win-arm64.zip) | GUI + CLI · .NET Framework 4.8.1 AnyCPU |
+| macOS Apple Silicon | [osx-arm64](https://github.com/Fcp888/ppt-sentinel/releases/download/v0.5.0/PPT-Sentinel-v0.5.0-osx-arm64.zip) | 独立命令行 |
+| macOS Intel | [osx-x64](https://github.com/Fcp888/ppt-sentinel/releases/download/v0.5.0/PPT-Sentinel-v0.5.0-osx-x64.zip) | 独立命令行 |
+| Linux x64 | [linux-x64](https://github.com/Fcp888/ppt-sentinel/releases/download/v0.5.0/PPT-Sentinel-v0.5.0-linux-x64.tar.gz) | 独立命令行 |
+| Linux ARM64 | [linux-arm64](https://github.com/Fcp888/ppt-sentinel/releases/download/v0.5.0/PPT-Sentinel-v0.5.0-linux-arm64.tar.gz) | 独立命令行 |
+
+Windows 单文件约 540 KB，支持双语界面、PowerPoint/WPS 静音彩排、画面对比和 U 盘打包。Windows 11 ARM64 使用 AnyCPU IL，由 .NET Framework 4.8.1 原生 ARM64 CLR 运行。
+
+macOS 和 Linux 的命令行程序自带 .NET 8，无需另装运行时，仍需常规系统库。可检查 Windows 字体兼容性、私用区符号、编解码与加密文稿，导出 HTML 节目单和 SHA-256 回读校验放映包。旧版 PPT/PPS 仅支持静态初筛与报告导出。实机彩排与预览生成需要 Windows。
+
+下载后先比对 [SHA256SUMS.txt](https://github.com/Fcp888/ppt-sentinel/releases/download/v0.5.0/SHA256SUMS.txt) 再解压。Linux 执行 `chmod +x ppt-sentinel`。macOS 仅在确认文件可信且被 Gatekeeper 拦截时执行 `chmod +x ppt-sentinel && xattr -d com.apple.quarantine ppt-sentinel`。
+
+```sh
+mkdir -p kit
+./ppt-sentinel --lang zh deck.pptx --report report.html --pack kit
+```
+
 
 **“在我电脑上明明好好的，一拿到现场大屏上就播不了、变乱码、自己乱翻页。”**
 
@@ -50,7 +74,11 @@
 
 ---
 
-## v0.4.0 现场操作
+## v0.5.0 现场操作
+
+内置中英双语界面。点击顶部 **EN / 中文** 一键切换，保留已加载的文稿、筛选和搜索条件。报告、节目单和放映包随界面语言切换，原稿中的标题、备注与文件名保持原文。偏好保存在 `%LOCALAPPDATA%\PptSentinel\lang.txt`。首次启动时，中文系统使用简体中文，其他系统使用英语。
+
+界面与命令行均支持 `--lang zh|en|auto`，只影响本次启动。例如 `"PPT Sentinel.exe" --cli --lang zh deck.pptx --report report.html` 生成中文报告。`auto` 可临时忽略已保存的偏好并按系统界面语言选择。
 
 ### ① 收稿时，先把打不开的文件找出来
 
@@ -145,7 +173,7 @@
 # 编译单文件 dist\PPT Sentinel.exe、生成 SHA256SUMS.txt（加 -Zip 同时生成便携发布压缩包）
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\package.ps1
 
-# 运行全量自动化验证套件（97 项核心回归 + 旧版 .ppt 转换 + WPF 界面自动化 + 4 套真机全长彩排 + 跨机指纹复验 + Edge 离线 A4 打印校验 + 隔离目录便携实测）
+# 运行全量自动化验证套件（中英双语核心回归 + 旧版 .ppt 转换 + WPF 界面自动化 + 4 套真机全长彩排 + 跨机指纹复验 + Edge 离线 A4 打印校验 + 隔离目录便携实测）
 # 测试前置依赖：Python 3 (python-pptx, lxml, playwright, pymupdf)、带 drawtext 的 FFmpeg、Microsoft PowerPoint、Edge
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\test.ps1
 

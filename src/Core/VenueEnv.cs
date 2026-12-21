@@ -1,3 +1,12 @@
+#if CROSS_PLATFORM
+namespace Sentinel {
+    internal static class VenueEnv {
+        internal static string Status(bool media) {
+            return Lang.T("显示器与音量检查需在 Windows 桌面版运行。","Display and volume check runs on Windows desktop");
+        }
+    }
+}
+#else
 using System;
 using System.Runtime.InteropServices;
 namespace Sentinel {
@@ -36,3 +45,5 @@ namespace Sentinel {
         }
     }
 }
+
+#endif

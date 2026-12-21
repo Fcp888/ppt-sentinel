@@ -75,6 +75,9 @@ namespace Sentinel {
         }
         private Deck Legacy(Action<int,string> step) {
             if(!File.Exists(d.Path)) throw new InvalidDataException("旧版文件不存在。");
+#if CROSS_PLATFORM
+            return BinaryDeck(d.Path,ct);
+#else
             string folder=Util.Session();
             try {
                 string copy=Path.Combine(folder,"legacy.ppt");
@@ -126,14 +129,17 @@ namespace Sentinel {
                 result.Issue(0,Level.Note,"兼容","旧版 .ppt 已通过沙箱转换为 .pptx 预检","原稿 SHA-256 "+hash,"建议在现场优先使用打包目录中转换好的 .pptx 副本放映，兼容度更高。");
                 return result;
             } catch {Util.RemoveSession(folder);throw;}
+#endif
         }
         private Deck Read(string path,Action<int,string> step) {
             d.Path=Path.GetFullPath(path); d.Name=Path.GetFileName(d.Path);
             string ext=Path.GetExtension(d.Path).ToLowerInvariant();
             d.OriginalPath=sourcePath??d.Path;
             if(!Supports(ext)) throw new InvalidDataException("支持 .pptx、.ppsx、.pptm、.ppsm、.ppt 和 .pps。请用 PowerPoint 打开原文件，另存为 .pptx。");
+#if !CROSS_PLATFORM
             if(d.Path.StartsWith(@"\\") || new DriveInfo(Path.GetPathRoot(d.Path)).DriveType==DriveType.Network)
                 throw new InvalidDataException("请先将文稿复制到本地磁盘再检查。");
+#endif
             step(1,"读取本地文稿");
             ct.ThrowIfCancellationRequested();
             if(ext==".ppt" || ext==".pps") return Legacy(step);

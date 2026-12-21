@@ -224,6 +224,38 @@ namespace Sentinel {
                    File.Exists(Path.Combine(packed.Folder,"SHA256校验清单.txt")),"USB folder hierarchy & read-back checksum manifest");
             string batchHtml=Export.BatchReport(new[]{sample,risk});
             Expect(batchHtml.Contains("批量放映预检汇总") && !batchHtml.Contains("<script>"),"batch summary HTML escaped and valid");
+            Lang.Set(true);
+            try {
+                Expect(Lang.Tr("第 12 页")=="Slide 12" && Lang.Tr("已到达 5 页，2 / 2 个媒体已观察到进度。")=="Reached 5 slides, 2 / 2 media showed progress.","slide and progress parameters");
+                Expect(new Finding{Group="实测",Title="画面",Evidence="平均差异 0.25% · 局部最大 2.50%"}.EvidenceText=="Average difference 0.25% · Local maximum 2.50%","render comparison finding");
+                Expect(new Finding{Group="声音",Title="媒体已静音",Evidence="自动播放.wav 的音量为零或已静音。"}.EvidenceText=="自动播放.wav is muted or at zero volume.","preserve localized filenames");
+                Expect(Lang.Tr("平均差异 1.23% · 局部最大 4.56%")=="Average difference 1.23% · Local maximum 4.56%","fingerprint percentages");
+                Expect(Lang.Tr("涉及文字：「自动播放」。").Contains("自动播放") && Lang.Tr("现场提示音 的音量为零或已静音。").StartsWith("现场提示音 "),"quoted sample and media name");
+                Expect(Lang.Tr("第 2 页  ·  检查视频「intro.mp4」").Contains("Checking video") && Lang.Tr("0 → 102 ms · 暂停。自动观察和主动尝试均未确认播放。").Contains("102 ms · Paused"),"player tick and timing");
+                string[] options={"--cli","--lang","zh","--password","--lang"};
+                Expect(Lang.Resolve(ref options) && !Lang.IsEn && options.Length==3 && options[2]=="--lang","language override preserves password");
+                Lang.Set(true);
+                foreach(string file in "risk local.pptm damaged hevc uhd-4k offscreen-audio html-fake-video lowvol-loop with-notes transition embedded heic pdf tiff webp mov flash binary.pps standard".Split(' ')) {
+                    var model=file=="binary.pps"?Scanner.BinaryDeck("qa/binary.pps",CancellationToken.None):Scanner.Check("qa/"+file+(file.Contains(".")?"":".pptx"),CancellationToken.None,null,"auto",file=="standard"?"FixtureOnly":null);
+                    try {
+                        string html=Export.Report(model)+Export.BatchReport(new[]{model})+Lang.Tr(VenueEnv.Status(true));
+                        foreach(var f in model.Issues) html+=f.GroupText+f.LocationText+f.SeverityText+f.TitleText+f.EvidenceText+f.AdviceText;
+                        foreach(var m in model.Media) html+=m.SourceText+m.StatusText+m.TriggerText;
+                        foreach(string literal in "现场放映测试|开场短片|音乐提示|计时与换页|备用环节|结束画面|开场动画|现场提示音|控台提示：灯光渐暗，主持词结束切大屏".Split('|'))
+                            html=html.Replace(literal,"");
+                        if(System.Text.RegularExpressions.Regex.IsMatch(html,"[一-龥]"))
+                            Console.WriteLine(System.Text.RegularExpressions.Regex.Match(html,".{0,25}[一-龥].{0,30}"));
+                        Expect(html.Contains("lang=\"en\"")&&!System.Text.RegularExpressions.Regex.IsMatch(html,"[一-龥]"),"English "+file);
+                        if(file=="embedded") {
+                            Export.Save(model,"qa/en-backup.zip",true,CancellationToken.None,(percent,msg)=>{});
+                            using(var zip=ZipFile.OpenRead("qa/en-backup.zip"))
+                                Expect(zip.GetEntry("Report.html")!=null && zip.Entries.Any(e=>e.FullName.StartsWith("media/")),"English ZIP entries");
+                            var kit=Export.PackToFolder(model,"qa",CancellationToken.None,(percent,msg)=>{});
+                            Expect(new[]{"00-Preflight-Cue-Sheet.html","02-Backup-Media/00-Emergency-Playback-Order.txt","SHA256SUMS.txt"}.All(n=>File.Exists(Path.Combine(kit.Folder,n))) && Directory.Exists(Path.Combine(kit.Folder,"01-Presentation")),"English kit");
+                        }
+                    } finally {model.Clean();}
+                }
+            } finally {Lang.Set(false);}
             Console.WriteLine("Failures: "+fails);
             return fails==0?0:1;
         }
