@@ -1,26 +1,36 @@
 [简体中文](README.md) · **English**
 
-![Version](https://img.shields.io/badge/version-v0.5.0-295CE5) ![Platforms](https://img.shields.io/badge/Windows%20%7C%20macOS%20%7C%20Linux-0078D4) [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+![Version](https://img.shields.io/badge/version-v0.6.0-295CE5) ![Platforms](https://img.shields.io/badge/Windows%20%7C%20macOS%20%7C%20Linux-0078D4) [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 # PPT Sentinel — PowerPoint Live-Show Preflight & Stage Cue Assistant
 
-## Downloads · v0.5.0
+## New in v0.6.0
+
+- Flag high-bit-depth and 4:2:2 / 4:4:4 H.264. Re-encode to 8-bit 4:2:0.
+- Check subset embedding, EOT integrity and license restrictions. Match exact font families before removing style suffixes.
+- Trace chart and SmartArt text issues to slides. Group inherited advance timers, sounds and animations by affected slides.
+- In Windows [Guide](docs/images/en-help.png), add or remove Explorer actions for decks and folders. The equivalent flags are `--register-menu` and `--unregister-menu`. Registration is per user. Remove before moving the executable.
+- **Optional PowerPoint button**. Extract the Windows ZIP matching Office bitness, close Office and run `addin/Install-Addin.cmd`. Save locally and select PPT Sentinel on Home. Close Office and run `addin/Uninstall-Addin.cmd` before moving it. PowerPoint 16.0 x64 opened the active deck on two consecutive launches. WPS Presentation 12.0 x86 did not load the button. Use Explorer there. Default installation leaves the WPS allowlist unchanged.
+
+Thanks to stoatworks-labs/pptx-font-manager and ueponx/pptx-font-checker for [MIT rule references and license notices](ATTRIBUTIONS.md).
+
+## Downloads · v0.6.0
 
 | Platform | Archive | Interface |
 | --- | --- | --- |
-| Windows 10/11 x64 | [win-x64](https://github.com/Fcp888/ppt-sentinel/releases/download/v0.5.0/PPT-Sentinel-v0.5.0-win-x64.zip) | GUI + CLI · .NET Framework 4.8 |
-| Windows 10 x86 | [win-x86](https://github.com/Fcp888/ppt-sentinel/releases/download/v0.5.0/PPT-Sentinel-v0.5.0-win-x86.zip) | GUI + CLI · .NET Framework 4.8 |
-| Windows 11 ARM64 | [win-arm64](https://github.com/Fcp888/ppt-sentinel/releases/download/v0.5.0/PPT-Sentinel-v0.5.0-win-arm64.zip) | GUI + CLI · .NET Framework 4.8.1 AnyCPU |
-| macOS Apple Silicon | [osx-arm64](https://github.com/Fcp888/ppt-sentinel/releases/download/v0.5.0/PPT-Sentinel-v0.5.0-osx-arm64.zip) | Self-contained CLI |
-| macOS Intel | [osx-x64](https://github.com/Fcp888/ppt-sentinel/releases/download/v0.5.0/PPT-Sentinel-v0.5.0-osx-x64.zip) | Self-contained CLI |
-| Linux x64 | [linux-x64](https://github.com/Fcp888/ppt-sentinel/releases/download/v0.5.0/PPT-Sentinel-v0.5.0-linux-x64.tar.gz) | Self-contained CLI |
-| Linux ARM64 | [linux-arm64](https://github.com/Fcp888/ppt-sentinel/releases/download/v0.5.0/PPT-Sentinel-v0.5.0-linux-arm64.tar.gz) | Self-contained CLI |
+| Windows 10/11 x64 | [win-x64](https://github.com/Fcp888/ppt-sentinel/releases/download/v0.6.0/PPT-Sentinel-v0.6.0-win-x64.zip) | GUI + CLI · .NET Framework 4.8 |
+| Windows 10 x86 | [win-x86](https://github.com/Fcp888/ppt-sentinel/releases/download/v0.6.0/PPT-Sentinel-v0.6.0-win-x86.zip) | GUI + CLI · .NET Framework 4.8 |
+| Windows 11 ARM64 | [win-arm64](https://github.com/Fcp888/ppt-sentinel/releases/download/v0.6.0/PPT-Sentinel-v0.6.0-win-arm64.zip) | GUI + CLI · .NET Framework 4.8.1 AnyCPU |
+| macOS Apple Silicon | [osx-arm64](https://github.com/Fcp888/ppt-sentinel/releases/download/v0.6.0/PPT-Sentinel-v0.6.0-osx-arm64.zip) | Self-contained CLI |
+| macOS Intel | [osx-x64](https://github.com/Fcp888/ppt-sentinel/releases/download/v0.6.0/PPT-Sentinel-v0.6.0-osx-x64.zip) | Self-contained CLI |
+| Linux x64 | [linux-x64](https://github.com/Fcp888/ppt-sentinel/releases/download/v0.6.0/PPT-Sentinel-v0.6.0-linux-x64.tar.gz) | Self-contained CLI |
+| Linux ARM64 | [linux-arm64](https://github.com/Fcp888/ppt-sentinel/releases/download/v0.6.0/PPT-Sentinel-v0.6.0-linux-arm64.tar.gz) | Self-contained CLI |
 
-Windows includes the bilingual GUI, muted PowerPoint/WPS rehearsal, visual comparison and USB kit in a single executable (about 540 KB). Windows 11 ARM64 uses the native .NET Framework 4.8.1 CLR with AnyCPU IL.
+Windows includes the bilingual GUI, muted PowerPoint/WPS rehearsal, visual comparison and USB kit in a single executable (about 538 KiB). Windows 11 ARM64 uses the native .NET Framework 4.8.1 CLR with AnyCPU IL.
 
 The macOS and Linux CLI bundles .NET 8. No separate .NET installation is needed. Standard OS libraries still apply. Check Windows font portability, private-use symbols, codecs and encrypted Office files, export offline HTML cue sheets and verify stage kits by SHA-256 readback. Legacy PPT/PPS uses a static scan with report export only. Live rehearsal and preview generation require Windows.
 
-After verifying the archive against [SHA256SUMS.txt](https://github.com/Fcp888/ppt-sentinel/releases/download/v0.5.0/SHA256SUMS.txt), extract it. On Linux use `chmod +x ppt-sentinel`. On macOS, only for a verified, trusted binary blocked by Gatekeeper, use `chmod +x ppt-sentinel && xattr -d com.apple.quarantine ppt-sentinel`.
+After verifying the archive against [SHA256SUMS.txt](https://github.com/Fcp888/ppt-sentinel/releases/download/v0.6.0/SHA256SUMS.txt), extract it. On Linux use `chmod +x ppt-sentinel`. On macOS, only for a verified, trusted binary blocked by Gatekeeper, use `chmod +x ppt-sentinel && xattr -d com.apple.quarantine ppt-sentinel`.
 
 ```sh
 mkdir -p kit
@@ -46,7 +56,7 @@ Use `--lang zh|en|auto` for one launch. For example, `"PPT Sentinel.exe" --lang 
 
 ---
 
-## v0.5.0 operator guide
+## v0.6.0 operator guide
 
 ### ① Check submissions as they arrive
 

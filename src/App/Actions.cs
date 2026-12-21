@@ -267,6 +267,17 @@ namespace Sentinel {
         }
         void Help() {
             var body=Vertical();
+            var menu=new System.Windows.Controls.Button {Padding=new Thickness(10,5,10,5),Margin=new Thickness(0,0,0,12)};
+            Action refresh=()=>menu.Content=ShellMenu.IsRegistered()?Lang.T("已启用 · 移除右键菜单","Enabled · Remove context menu"):Lang.T("未启用 · 添加右键菜单","Disabled · Add context menu");
+            refresh();
+            menu.Click+=(sender,args)=>{
+                try {
+                    if(ShellMenu.IsRegistered())ShellMenu.Unregister();
+                    else ShellMenu.Register(System.Reflection.Assembly.GetExecutingAssembly().Location);
+                } catch(Exception ex) {System.Windows.MessageBox.Show(ex.Message);}
+                refresh();
+            };
+            body.Children.Add(menu);
             string[,] items={
                 {Lang.T("01   单稿深度预检与多稿批量排雷","01   Inspect one deck or a whole folder"),Lang.T("拖入单份演示文稿（支持 .pptx / .ppsx / .pptm / .ppsm / .ppt / .pps）进入控台深度模式；拖入多个文件或整个收稿文件夹自动进入「批量巡检台」，适合答辩、演讲比赛与大型活动集中收稿排雷。","Drop a .pptx, .ppsx, .pptm, .ppsm, .ppt or .pps for a detailed inspection. Drop multiple files or a folder to triage all submissions for a competition, conference or defense.")},
                 {Lang.T("02   跨机差异、乱码排雷与一键解锁","02   Check compatibility and unlock downloads"),Lang.T("自动筛查私有编码方框乱码（PUA）、非系统标准自带且未内嵌字体、Mac/WPS 跨平台红叉图片（HEIC/PDF/TIFF）与黑屏视频（ProRes/MOV/HEVC/Flash）、4K 高码率卡顿、画布外无法点击的隐形音频及自动换页；支持一键无损解除网络下载锁定。","Check private-use symbols, missing fonts, HEIC/PDF/TIFF images, ProRes/MOV/HEVC/Flash media, high-bitrate 4K video, off-slide audio and automatic transitions. Unlock downloaded files in one click.")},

@@ -224,6 +224,8 @@ namespace Sentinel {
                     }
                     step(95,"与本机字体核对");
                     FinalFonts();
+                    foreach(var pair in inherited)
+                        d.Issue(0,Level.Caution,"放映",pair.Key,Lang.T("页码 ","Slides ")+String.Join(", ",pair.Value),"母版/版式继承，普通编辑视图不可见");
                     if(d.BlockReason!="") d.Issue(0,Level.Caution,"彩排","仅可进行文稿检查",d.BlockReason,"问题处理后，请用新副本重新检查。");
                 }
             }
@@ -255,6 +257,22 @@ namespace Sentinel {
             if(Util.No(A(show,"showNarration"))) d.Issue(0,Level.Note,"放映","旁白已关闭","放映设置不播放旁白。","如果需要旁白，请在放映选项中启用。");
         }
 
+        readonly Dictionary<string,List<int>> inherited=new Dictionary<string,List<int>>();
+        void Inherit(string part,Slide slide) {
+            if(part=="")return;
+            var xml=pkg.Xml(part);
+            bool sound=All(xml,"sndAc").Any(x=>One(x,"stSnd")!=null);
+            d.HasTransitionSound|=sound;
+            if(slide.Hidden)return;
+            Action<string> add=title=>{
+                if(!inherited.ContainsKey(title)) inherited[title]=new List<int>();
+                var pages=inherited[title];
+                if(pages.Count==0 || pages.Last()!=slide.Number) pages.Add(slide.Number);
+            };
+            if(sound)add("继承转场声音");
+            if(All(xml,"transition").Any(x=>A(x,"advTm")!=""))add("继承自动换页");
+            if(All(One(xml,"timing"),"cTn").Any(x=>A(x,"repeatCount")=="indefinite" || new[]{"clickEffect","withEffect","afterEffect"}.Contains(A(x,"nodeType"))))add("继承动画");
+        }
         void ScanSlide(string part,Slide s) {
             XDocument doc=pkg.Xml(part);
             if(doc.Root.Name.LocalName!="sld") throw new System.Xml.XmlException();
@@ -323,6 +341,15 @@ namespace Sentinel {
             }
             ScanMedia(s,doc,links);
             ScanFonts(s,part,doc);
+            foreach(string child in pkg.Links(part).Values.Where(x=>!x.External && (x.Type=="chart" || x.Type=="diagramData") && pkg.Has(x.Part)).Select(x=>x.Part).Distinct().Take(128)) {
+                ct.ThrowIfCancellationRequested();
+                ScanFonts(s,part,pkg.Xml(child));
+            }
+            string layoutPart=pkg.Related(part,"slideLayout");
+            if(layoutPart!="") {
+                Inherit(layoutPart,s);
+                Inherit(pkg.Related(layoutPart,"slideMaster"),s);
+            }
             ScanNotes(part,s);
         }
         void ScanNotes(string slidePart,Slide s) {
@@ -412,6 +439,7 @@ namespace Sentinel {
                 var entry=pkg.Entries[m.Part];m.Size=entry.Length;
                 MediaProbe p;
                 if(!probes.TryGetValue(m.Part,out p)) {p=MediaProbe.Inspect(entry,ct);probes.Add(m.Part,p);}
+                if(p.Unsupported) d.Issue(m.Page,Level.Error,"媒体","H.264 编码规格过高（10-bit 或 4:2:2/4:4:4），PowerPoint 无法播放",p.Format,"请转为 8-bit 4:2:0 H.264 (Baseline/Main/High)。");
                 if(p.Format=="SWF (Flash)") Flash(m.Page);
                 if(p.Extension=="mov"||p.Video=="ProRes"||p.Video=="QT RLE"||m.Part.EndsWith(".mov",StringComparison.OrdinalIgnoreCase))
                     d.Issue(m.Page,Level.Caution,"媒体","Mac 视频在 Windows PowerPoint 中可能黑屏",p.Format,"现场机可能缺少解码器，请转码为 H.264 MP4。");

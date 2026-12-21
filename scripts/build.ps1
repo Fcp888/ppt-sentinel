@@ -24,3 +24,8 @@ if($Test) {
 }
 & $csc @flags @files
 if($LASTEXITCODE -ne 0){throw "Compilation failed ($LASTEXITCODE)"}
+
+if(!$Test) {
+    & $csc /nologo /codepage:65001 "/platform:$platform" /target:library /optimize+ /warn:4 /warnaserror+ /reference:System.Windows.Forms.dll /reference:Microsoft.CSharp.dll "/out:$outDir/PPTSentinel.Addin.dll" src\Addin\Addin.cs
+    if($LASTEXITCODE -ne 0){throw 'Add-in compilation failed'}
+}

@@ -2,24 +2,20 @@ name: Release
 on:
   push:
     tags: ['v*']
-    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   version:
-    # Bootstrap only the reviewed v0.5.0 main transition. Subsequent releases require a tag.
-    if: >-
-      github.ref_type == 'tag' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') || (github.event_name == 'push' && github.event.before == 'bb4abf52ef78a9b022e707c92a99a8ed7f42077c' && github.event.head_commit.message == 'feat: v0.5.0 bilingual zh/en UI and multi-platform release matrix')
     runs-on: ubuntu-latest
     outputs:
       tag: ${{ steps.version.outputs.tag }}
     steps:
       - id: version
         run: |
-          tag=v0.5.0
+          tag=v0.6.0
           if [[ "$GITHUB_REF_TYPE" == tag ]]; then tag="$GITHUB_REF_NAME"; fi
-          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ && "$tag" != v0.4.0 ]]
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ && "$tag" != v0.4.0 && "$tag" != v0.5.0 ]]
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
   windows:
     needs: version
@@ -99,6 +95,8 @@ jobs:
           fail_on_unmatched_files: true
           files: artifacts/*
           body: |
+            New checks cover high-bit-depth video, subset and restricted fonts, chart and SmartArt text, and inherited timings. Windows ZIPs include an optional Home ribbon add-in. Enable Explorer integration in Guide.
+
             English / 简体中文 · Switch instantly with EN / 中文 or use `--lang en|zh|auto`.
 
             | OS / 系统 | Downloads / 下载 | Features / 功能 |

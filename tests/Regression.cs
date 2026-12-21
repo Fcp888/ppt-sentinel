@@ -168,6 +168,34 @@ namespace Sentinel {
                 var bits=pair.Split(':');
                 Expect(TestFile(bits[0]).Issues.Any(i=>i.Title.Contains(bits[1])),pair);
             }
+            foreach(string id in new[]{"high10","high422","ext422"})
+                Expect(TestFile(id).Issues.Any(i=>i.Level==Level.Error && i.Title.StartsWith("H.264")),id);
+            Expect(!TestFile("high8").Issues.Any(i=>i.Title.StartsWith("H.264")),"High 8-bit");
+            Expect(Scanner.NormalizeFontFamily("Arial Black")=="Arial Black" && Scanner.NormalizeFontFamily("Arial Regular")=="Arial","face names");
+            var restricted=TestFile("restricted");
+            Expect(restricted.Issues.Any(i=>i.Title.Contains("授权受限")&&i.Level==Level.Caution) && !restricted.Issues.Any(i=>i.Title.Contains("格式异常")),"EOT and sfnt");
+            Expect(restricted.Issues.Any(i=>i.Title.Contains("子集")) && !TestFile("nosubset").Issues.Any(i=>i.Title.Contains("子集")),"subset");
+            Expect(TestFile("previewfont").Issues.Any(i=>i.Title.Contains("仅限预览")&&i.Level==Level.Note),"preview");
+            Expect(TestFile("embedded").Issues.Any(i=>i.Title.Contains("格式异常")),"garbage");
+            var related=TestFile("deep");
+            foreach(int page in new[]{2,3})Expect(related.Issues.Any(i=>i.Page==page && i.Evidence.Contains("U+E008") && i.Evidence.Contains("Absent"+page)),"related text");
+            Expect(related.HasTransitionSound && related.Issues.Count(i=>i.Title.StartsWith("继承") && i.Evidence.Contains("2"))==3,"inherited");
+            string stageFolder=Util.Session();
+            try {
+                string sanitized=Path.Combine(stageFolder,"deep.pptx");
+                File.Copy(related.Path,sanitized);
+                Runner.SanitizeStageClone(related,sanitized,CancellationToken.None);
+                Expect(!Scanner.Check(sanitized,CancellationToken.None).HasTransitionSound,"master sound removed");
+            } finally {Util.RemoveSession(stageFolder);}
+            string[] paths=".pptx .ppsx .pptm .ppsm .ppt .pps Directory".Split(' ').Select(x=>@"HKEY_CURRENT_USER\Software\Classes\"+(x=="Directory"?x:@"SystemFileAssociations\"+x)+@"\shell\PPTSentinel").ToArray();
+            if(paths.All(path=>Microsoft.Win32.Registry.GetValue(path,"",null)==null)) {
+                try {
+                    string exe=Path.GetFullPath("dist/PPT Sentinel.exe");
+                    ShellMenu.Register(exe);
+                    Expect(ShellMenu.IsRegistered() && paths.All(path=>(string)Microsoft.Win32.Registry.GetValue(path+@"\command","",null)=="\""+exe+"\" \"%1\""),"menu");
+                } finally {ShellMenu.Unregister();}
+                Expect(!ShellMenu.IsRegistered(),"menu cleanup");
+            }
             Expect(TestFile("mov").Media[0].Format.StartsWith("MOV · ProRes"),"QuickTime ProRes");
             Expect(Scanner.Standard("微软正黑体")&&Scanner.Standard("Microsoft YaHei")&&Scanner.Standard("calibri"),"baseline families");
             Expect(!Scanner.Standard("PingFang SC")&&!Scanner.Standard("Source Han Sans CN"),"custom families");
@@ -235,7 +263,7 @@ namespace Sentinel {
                 string[] options={"--cli","--lang","zh","--password","--lang"};
                 Expect(Lang.Resolve(ref options) && !Lang.IsEn && options.Length==3 && options[2]=="--lang","language override preserves password");
                 Lang.Set(true);
-                foreach(string file in "risk local.pptm damaged hevc uhd-4k offscreen-audio html-fake-video lowvol-loop with-notes transition embedded heic pdf tiff webp mov flash binary.pps standard".Split(' ')) {
+                foreach(string file in "high10 high422 ext422 deep restricted previewfont risk local.pptm damaged hevc uhd-4k offscreen-audio html-fake-video lowvol-loop with-notes transition embedded heic pdf tiff webp mov flash binary.pps standard".Split(' ')) {
                     var model=file=="binary.pps"?Scanner.BinaryDeck("qa/binary.pps",CancellationToken.None):Scanner.Check("qa/"+file+(file.Contains(".")?"":".pptx"),CancellationToken.None,null,"auto",file=="standard"?"FixtureOnly":null);
                     try {
                         string html=Export.Report(model)+Export.BatchReport(new[]{model})+Lang.Tr(VenueEnv.Status(true));

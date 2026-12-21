@@ -326,3 +326,44 @@ small={k:v for k,v in parts.items() if not k.startswith('ppt/media/')}
 save(small,qa/'payload.zip')
 payload=(qa/'payload.zip').read_bytes()
 compound('standard.pptx',[('EncryptionInfo',bytes(4096)),('EncryptedPackage',bytes(8+((len(payload)+15)//16)*16))])
+
+# Replace only the visual sample entry inside a synthetic moov box.
+import struct
+def codec(p,profile,chroma,depth):
+    def box(kind,data):return struct.pack('>I',len(data)+8)+kind+data
+    avcc=bytes([1,profile,0,30,255,225,0,1,103,1,0,1,104,252+chroma,248+depth,248+depth,0])
+    entry=box(b'avc1',bytes(78)+box(b'avcC',avcc))
+    track=box(b'hdlr',bytes(8)+b'vide')+box(b'stsd',bytes(7)+b'\1'+entry)
+    p[v]=box(b'ftyp',b'isom0000')+box(b'moov',box(b'trak',track))+box(b'mdat',bytes(4096))
+for label,profile,chroma,depth in [('high10',110,1,2),('high422',122,2,0),('high8',100,1,0),('ext422',100,2,0)]:
+    variant(label,lambda p:codec(p,profile,chroma,depth))
+def fontcase(p,rights):
+    if rights is not None:
+        embed(p)
+        p['ppt/fonts/italic.fntdata']=b'OTTO'+bytes(100)
+        header=bytearray(100)
+        struct.pack_into('<II',header,0,100,18)
+        struct.pack_into('<HH',header,32,rights,0x504c)
+        p['ppt/fonts/regular.fntdata']=header
+    key='ppt/presentation.xml'
+    root=E.fromstring(p[key])
+    root.set('saveSubsetFonts','1')
+    root.set('embedTrueTypeFonts','true')
+    p[key]=xml(root)
+for label,rights in [('restricted',2),('previewfont',4),('nosubset',None)]:
+    variant(label,lambda p:fontcase(p,rights))
+def deep(p):
+    for page,kind,path,tag in [(2,'chart','charts/chart1','chartSpace'),(3,'diagramData','diagrams/data1','dataModel')]:
+        root=E.fromstring(p[rels(page)])
+        E.SubElement(root,root[0].tag,Id='extra',Type='http://schemas.openxmlformats.org/officeDocument/2006/relationships/'+kind,Target='../'+path+'.xml')
+        p[rels(page)]=xml(root)
+        p['ppt/'+path+'.xml']=f'<{tag} xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:r><a:rPr><a:latin typeface="Absent{page}"/></a:rPr><a:t>x\ue008</a:t></a:r></{tag}>'.encode()
+    for key in list(p):
+        if key.startswith(('ppt/slideMasters/slideMaster','ppt/slideLayouts/slideLayout')) and key.endswith('.xml'):
+            root=E.fromstring(p[key])
+            ns='{'+root.nsmap['p']+'}'
+            if 'Masters' in key:
+                E.SubElement(E.SubElement(E.SubElement(root,ns+'transition',advTm='100'),ns+'sndAc'),ns+'stSnd')
+            else:E.SubElement(E.SubElement(root,ns+'timing'),ns+'cTn',nodeType='clickEffect')
+            p[key]=xml(root)
+variant('deep',deep)

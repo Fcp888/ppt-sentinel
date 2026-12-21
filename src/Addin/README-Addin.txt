@@ -1,0 +1,1 @@
+Close Office and WPS. Extract the complete ZIP matching Office bitness. Run Install-Addin.cmd. Open Home in PowerPoint and click PPT Sentinel for a saved local deck. WPS 12.0 did not load the button. Use Explorer instead. Close Office and run Uninstall-Addin.cmd before moving or deleting the folder.

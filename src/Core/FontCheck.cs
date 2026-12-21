@@ -27,6 +27,45 @@ namespace Sentinel {
             "Calibri|Calibri Light|Cambria|Cambria Math|Candara|Consolas|Constantia|Corbel|Arial|Arial Black|Arial Narrow|Times New Roman|Segoe UI|Segoe UI Semibold|Segoe UI Light|Segoe UI Symbol|Segoe UI Emoji|Courier New|Tahoma|Verdana|Georgia|Impact|Trebuchet MS|Comic Sans MS|Franklin Gothic Medium|Palatino Linotype|Lucida Console|Lucida Sans Unicode|Garamond|Book Antiqua|Century Gothic|MS PGothic|MS Mincho|Malgun Gothic").Split('|'),StringComparer.OrdinalIgnoreCase);
         internal static bool Standard(string name){return common.Contains(name)||symbols.Contains(name);}
         readonly HashSet<string> weights=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        internal static string NormalizeFontFamily(string raw) {
+            string name=raw;
+            while(name!="") {
+                if(Standard(name)||installed.Value.Contains(name))return name;
+                if(String.Equals(name,"Times Roman",StringComparison.OrdinalIgnoreCase))return "Times New Roman";
+                string suffix="Extra Light|Ultra Light|Extra Bold|Ultra Bold|Semi Bold|Demi Bold|Semi Light|Thin|Hairline|Light|Regular|Normal|Book|Roman|Medium|SemiBold|DemiBold|ExtraBold|UltraBold|Bold|Heavy|Black|Fat|Italic|Oblique".Split('|')
+                    .FirstOrDefault(t=>name.EndsWith(" "+t,StringComparison.OrdinalIgnoreCase));
+                if(suffix==null)break;
+                name=name.Substring(0,name.Length-suffix.Length).TrimEnd();
+            }
+            return raw;
+        }
+        readonly HashSet<string> checkedFonts=new HashSet<string>();
+        void InspectFont(string part,string name) {
+            if(!checkedFonts.Add(part))return;
+            var entry=pkg.Entries[part];
+            byte[] b=new byte[128];
+            int n=0;
+            using(var stream=entry.Open()) {
+                while(n<b.Length) {
+                    int count=stream.Read(b,n,b.Length-n);
+                    if(count==0)break;
+                    n+=count;
+                }
+            }
+            if(n>=82 && BitConverter.ToUInt16(b,34)==0x504c) {
+                uint size=BitConverter.ToUInt32(b,0), data=BitConverter.ToUInt32(b,4), flags=BitConverter.ToUInt32(b,12);
+                int rights=BitConverter.ToUInt16(b,32);
+                if((flags&4)!=0)name+=" · TTCompressed";
+                if((flags&0x10000000)!=0)name+=" · XOR";
+                if((rights&2)!=0)d.Issue(0,Level.Caution,"字体","嵌入字体授权受限（可能拒绝在另一台电脑加载）",name,"核对字体许可或改用图片。");
+                if((rights&4)!=0)d.Issue(0,Level.Note,"字体","嵌入字体仅限预览与打印（只读）",name,"核对字体许可或改用图片。");
+                if(!(size!=0 && size!=entry.Length && data>entry.Length))return;
+            } else if(n>=4) {
+                string signature=System.Text.Encoding.ASCII.GetString(b,0,4);
+                if(signature=="OTTO" || signature=="true" || BitConverter.ToUInt32(b,0)==256)return;
+            }
+            d.Issue(0,Level.Caution,"字体","嵌入字体格式异常或已损坏",name,"重新嵌入完整字体。");
+        }
         void ReadEmbedded(XDocument doc) {
             foreach(var font in All(doc,"embeddedFont")) {
                 string name=A(One(font,"font"),"typeface");
@@ -34,10 +73,15 @@ namespace Sentinel {
                 bool broken=true,invalid=false;
                 foreach(var t in font.Elements().Where(x=>new[]{"regular","bold","italic","boldItalic"}.Contains(x.Name.LocalName))) {
                     if(!pkg.Links(main).TryGetValue(Package.Rid(t),out r)||r.External||r.Type!="font"||!pkg.Has(r.Part)){invalid=true;continue;}
+                    InspectFont(r.Part,name);
                     broken=false; embedded.Add(name); weights.Add(name+"/"+t.Name.LocalName);
                 }
                 if(broken||invalid) d.Issue(0,Level.Caution,"字体","嵌入字体数据缺失或损坏",name,"重新嵌入完整字体。");
             }
+            bool subset=Util.Yes(A(doc.Root,"saveSubsetFonts"));
+            bool enabled=Util.Yes(A(doc.Root,"embedTrueTypeFonts"));
+            if(subset && embedded.Count>0)d.Issue(0,Level.Caution,"字体","字体采用子集嵌入，跨系统或现场改字易变方框乱码",
+                "saveSubsetFonts=1 · embedTrueTypeFonts="+enabled,"取消仅嵌入使用的字符，或将敏感标题转为图片。");
         }
         static string ResolveFont(string value,XElement theme,bool asian) {
             if(value=="" || value[0]!='+') return value;
@@ -49,13 +93,13 @@ namespace Sentinel {
         void ScanFonts(Slide slide,string part,XDocument doc) {
             string layout=pkg.Related(part,"slideLayout"), master=pkg.Related(layout,"slideMaster"), theme=pkg.Related(master,"theme");
             var source=theme==""?null:One(pkg.Xml(theme),"fontScheme");
-            var names=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var names=new HashSet<string>(slide.Fonts,StringComparer.OrdinalIgnoreCase);
             var warned=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             Action<string,string> symbol=(name,example)=>{
                 name=ResolveFont(name,source,false).TrimStart('@').Trim();
                 if(name=="") name="未声明符号字体";
                 if(symbols.Contains(name)||embedded.Contains(name)||!warned.Add("sym/"+name)) return;
-                bool local=installed.Value.Contains(name);
+                bool local=installed.Value.Contains(NormalizeFontFamily(name));
                 d.Issue(slide.Number,local?Level.Caution:Level.Error,"字体",local?"含未嵌入特殊符号字体（换机易变方框乱码）":"存在私有编码符号乱码风险",
                     name+" · "+example,"核对符号是否显示为方框，建议转为图片。");
             };
@@ -98,11 +142,11 @@ namespace Sentinel {
         void FinalFonts() {
             foreach(var s in d.Slides) {
 #if CROSS_PLATFORM
-                var custom=s.Fonts.Where(x=>!embedded.Contains(x)&&!Standard(x)).ToArray();
+                var custom=s.Fonts.Where(x=>!embedded.Contains(x)&&!Standard(NormalizeFontFamily(x))).ToArray();
                 if(custom.Length>0)
                     d.Issue(s.Number,s.Hidden?Level.Note:Level.Caution,"字体","使用了非系统自带字体且未嵌入",String.Join("、",custom),"建议嵌入字体、改用通用字体或转为图片。");
 #else
-                var custom=s.Fonts.Where(x=>!embedded.Contains(x)&&!Standard(x)&&installed.Value.Contains(x)).ToArray();
+                var custom=s.Fonts.Where(x=>!embedded.Contains(x)&&!Standard(NormalizeFontFamily(x))&&installed.Value.Contains(NormalizeFontFamily(x))).ToArray();
                 if(custom.Length>0) {
                     var cSamples=custom.Where(m=>s.FontSamples.ContainsKey(m) && s.FontSamples[m]!="")
                         .Take(2).Select(m=>"「"+s.FontSamples[m]+"」").ToArray();
@@ -110,7 +154,7 @@ namespace Sentinel {
                     d.Issue(s.Number,s.Hidden?Level.Note:Level.Caution,"字体","使用了非系统自带字体且未嵌入",String.Join("、",custom),
                         "本机虽已安装，但标准 Windows 现场机通常无此字体，换电脑放映易发生字体回退和换行错位。"+cWhere+"建议嵌入字体、改用通用字体或转为图片。");
                 }
-                var missing=s.Fonts.Where(name=>!embedded.Contains(name) && !installed.Value.Contains(name)).ToArray();
+                var missing=s.Fonts.Where(name=>!embedded.Contains(name) && !Standard(NormalizeFontFamily(name)) && !installed.Value.Contains(NormalizeFontFamily(name))).ToArray();
                 if(missing.Length>0) {
                     var samples=missing.Where(m=>s.FontSamples.ContainsKey(m) && s.FontSamples[m]!="")
                         .Take(2).Select(m=>"「"+s.FontSamples[m]+"」").ToArray();

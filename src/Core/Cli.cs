@@ -58,6 +58,13 @@ namespace Sentinel {
 #endif
         public static int Run(string[] args) {
 #if !CROSS_PLATFORM
+            if(args.Length==1 && (args[0]=="--register-menu" || args[0]=="--unregister-menu")) {
+                try {
+                    if(args[0]=="--register-menu") ShellMenu.Register(System.Reflection.Assembly.GetExecutingAssembly().Location);
+                    else ShellMenu.Unregister();
+                    return 0;
+                } catch(Exception ex) { Console.Error.WriteLine(ex.Message);return 1; }
+            }
             if(!Console.IsOutputRedirected) try { AttachConsole(-1); } catch {}
             if(args.Any(a=>a=="--utf8")) {
                 var utf8=new UTF8Encoding(false);
@@ -68,7 +75,7 @@ namespace Sentinel {
             }
 #endif
             if(args.Length==0 || args.Any(a=>a=="--help" || a=="-h")) {
-                Console.WriteLine(Lang.T("PPT Sentinel v0.5.0 命令行预检与打包工具","PPT Sentinel v0.5.0 CLI preflight and packing"));
+                Console.WriteLine(Lang.T("PPT Sentinel v0.6.0 命令行预检与打包工具","PPT Sentinel v0.6.0 CLI preflight and packing"));
                 Console.WriteLine(Lang.T("用法:","Usage:"));
 #if CROSS_PLATFORM
                 Console.WriteLine(Lang.T("  ppt-sentinel [--cli] <文件或文件夹路径> [选项]","  ppt-sentinel [--cli] <file or folder> [options]"));

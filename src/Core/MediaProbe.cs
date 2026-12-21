@@ -26,6 +26,48 @@ namespace Sentinel {
                 p+=len;
             }
         }
+        public string Profile="", Chroma="";
+        public int BitDepth;
+        public bool Unsupported { get { return Video=="H.264" && (Profile=="High 10" || Profile.Contains("4:") || BitDepth>8 || Chroma=="4:2:2" || Chroma=="4:4:4"); } }
+        void Configuration(byte[] b,int start,int end) {
+            long length=U32(b,start);
+            if(length<86 || length>end-start)return;
+            end=start+(int)length;
+            for(int i=start+86;i+8<=end;) {
+                long size=U32(b,i);
+                if(size<8 || size>end-i)return;
+                string kind=Four(b,i+4);
+                int p=i+8;
+                i+=(int)size;
+                if(kind=="hvcC" && Video=="HEVC" && i-p>=23) BitDepth=8+(b[p+17]&7);
+                if(kind!="avcC" || Video!="H.264" || i-p<7 || b[p]!=1)continue;
+                switch(b[p+1]) {
+                    case 66:Profile="Baseline";return;
+                    case 77:Profile="Main";return;
+                    case 88:Profile="Extended";return;
+                    case 100:Profile="High";break;
+                    case 110:Profile="High 10";break;
+                    case 122:Profile="High 4:2:2";break;
+                    case 244:Profile="High 4:4:4";break;
+                    case 44:Profile="CAVLC 4:4:4";break;
+                    default:return;
+                }
+                p+=5;
+                for(int group=0;group<2;group++) {
+                    if(p>=i)return;
+                    int count=b[p++]&(group==0?31:255);
+                    while(count-->0) {
+                        if(i-p<2)return;
+                        int n=U16(b,p);p+=2;
+                        if(n>i-p)return;
+                        p+=n;
+                    }
+                }
+                if(i-p<3)return;
+                Chroma=new[]{"4:0:0","4:2:0","4:2:2","4:4:4"}[b[p]&3];
+                BitDepth=8+Math.Max(b[p+1]&7,b[p+2]&7);
+            }
+        }
         void Boxes(byte[] b,int i,int end,int depth) {
             if(depth>6) return;
             while (i+8<=end) {
@@ -51,6 +93,8 @@ namespace Sentinel {
                 if(type=="stsd" && data+16<=next) {
                     bool isVid=false;
                     switch (Four(b,data+12)) {
+                    case "v210":Video="Uncompressed 10-bit 4:2:2";BitDepth=10;Chroma="4:2:2";isVid=true;break;
+                    case "2vuy":Video="Uncompressed 4:2:2";Chroma="4:2:2";isVid=true;break;
                     case "apch":case "apcn":case "apcs":case "apco":case "ap4h":case "ap4x":Video="ProRes";isVid=true;break;
                     case "rle ":Video="QT RLE";isVid=true;break;
                     case "avc1": case "avc3": Video="H.264";isVid=true;break;
@@ -66,6 +110,7 @@ namespace Sentinel {
                     case "ec-3": Audio="E-AC-3";break;
                     case "Opus": case "opus": Audio="Opus";break;
                     }
+                    if(isVid) Configuration(b,data+8,next);
                     if(isVid && data+44<=next && Width==0) {
                         int w=U16(b,data+40), h=U16(b,data+42);
                         if(w>0 && h>0) {Width=w;Height=h;}
@@ -125,6 +170,11 @@ namespace Sentinel {
             Inspectable=VideoTrack || AudioTrack;
             if(!VideoTrack && AudioTrack) {Extension="m4a";Format="M4A";}
             if(Video!="") Format+=" · "+Video;
+            if(Unsupported) {
+                Format+=" "+Profile;
+                if(Chroma!="" && Chroma!="4:2:0" && !Profile.Contains(Chroma)) Format+=" "+Chroma;
+            }
+            if(BitDepth>8 && (Unsupported || Video=="HEVC")) Format+=" ("+BitDepth+"-bit)";
             if(Audio!="") Format+=" · "+Audio;
         }
         // WAV length comes from data bytes and block rate. MP3 supports ID3v2 skip, Xing/Info/VBRI and CBR frames.
@@ -241,7 +291,7 @@ namespace Sentinel {
                     if(box=="ftyp" || box=="moov" || box=="wide" || box=="mdat" || box=="free" || box=="skip") {
                         bool mov=box=="ftyp"&&Four(b,8)=="qt  ";
                         p.Container(s,entry.Length,b,token,12);
-                        if(mov){p.Format="MOV"+(p.Video==""?"":" · "+p.Video)+(p.Audio==""?"":" · "+p.Audio);p.Extension="mov";}
+                        if(mov){p.Format="MOV"+p.Format.Substring(3);p.Extension="mov";}
                         return p;
                     }
                     p.Known=true;

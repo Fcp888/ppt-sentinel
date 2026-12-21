@@ -26,7 +26,7 @@ try {
 
     & .\build\Verify.exe ui en
     if ($LASTEXITCODE -ne 0) { throw 'English UI failed' }
-    foreach($name in 'home','findings','batch','small-home','small-risk'){
+    foreach($name in 'home','help','findings','batch','small-home','small-risk'){
         Copy-Item -LiteralPath "qa/en-$name.png" -Destination "docs/images/en-$name.png"
     }
     if ($SkipPowerPoint) {
@@ -99,7 +99,7 @@ try {
         Remove-Item -LiteralPath $isoDir -Recurse -Force -ErrorAction SilentlyContinue
     }
 
-    $shots=@{home='home';batch='batch';results='findings';played='stage-played';preview='slide-preview';gallery='slides-gallery';export='export-usb';report='offline-report'}
+    $shots=@{help='help';home='home';batch='batch';results='findings';played='stage-played';preview='slide-preview';gallery='slides-gallery';export='export-usb';report='offline-report'}
     if (!$SkipPowerPoint) {
         foreach($name in 'stage-played','slide-preview','export-usb'){
             Copy-Item -LiteralPath "qa/en-$name.png" -Destination "docs/images/en-$name.png"

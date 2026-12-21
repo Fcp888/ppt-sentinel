@@ -23,3 +23,5 @@ obj/
 /dist/*.tar.gz
 /dist/win-x86/
 /dist/win-arm64/
+
+/dist/PPTSentinel.Addin.dll

@@ -12,8 +12,8 @@ using System.Windows.Threading;
 [assembly: AssemblyDescription("Live-Show Preflight / 放映预检助手")]
 [assembly: AssemblyCompany("PPT Sentinel contributors")]
 [assembly: AssemblyCopyright("Copyright © 2026 PPT Sentinel contributors")]
-[assembly: AssemblyVersion("0.5.0.0")]
-[assembly: AssemblyFileVersion("0.5.0.0")]
+[assembly: AssemblyVersion("0.6.0.0")]
+[assembly: AssemblyFileVersion("0.6.0.0")]
 [assembly: ComVisible(false)]
 
 namespace Sentinel {
@@ -22,7 +22,7 @@ namespace Sentinel {
         public static int Main(string[] args) {
             if(args.Length>0 && args[0]=="--stage") return PowerPointStage.Start(args);
             if(!Lang.Resolve(ref args)) {Console.Error.WriteLine("--lang zh|en|auto");return 2;}
-            if(args.Length>0 && (args[0]=="--cli" || args[0]=="--help" || args[0]=="-h")) return CliRunner.Run(args);
+            if(args.Length>0 && (args[0]=="--register-menu" || args[0]=="--unregister-menu" || args[0]=="--cli" || args[0]=="--help" || args[0]=="-h")) return CliRunner.Run(args);
             try {
                 var app=new Application { ShutdownMode=ShutdownMode.OnMainWindowClose };
                 app.DispatcherUnhandledException+=(o,e)=> {

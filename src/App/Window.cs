@@ -133,7 +133,7 @@ namespace Sentinel {
 
             var bottom=Col(-1,0);
             Put(bottom,Horizontal(Icon("lock",14,Muted),MarginOf(T(Lang.T("本地处理  ·  不修改原稿","Local only · Original untouched"),12,Muted),6),MarginOf(foot,20)));
-            Put(bottom,T("PPT Sentinel    v0.5.0",12,Muted),1);
+            Put(bottom,T("PPT Sentinel    v0.6.0",12,Muted),1);
             Put(frame,MarginOf(bottom,28,0,28),0,2);
             var dropContents=Vertical(Icon("cloud",52,Blue),MarginOf(T(Lang.T("松开以检查文稿","Drop decks to inspect"),24,Blue,true),0,15));
             dropContents.HorizontalAlignment=HorizontalAlignment.Center;dropContents.VerticalAlignment=VerticalAlignment.Center;

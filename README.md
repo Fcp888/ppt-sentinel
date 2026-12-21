@@ -1,26 +1,36 @@
 **简体中文** · [English](README_EN.md)
 
-![Version](https://img.shields.io/badge/version-v0.5.0-295CE5) ![Platforms](https://img.shields.io/badge/Windows%20%7C%20macOS%20%7C%20Linux-0078D4) [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+![Version](https://img.shields.io/badge/version-v0.6.0-295CE5) ![Platforms](https://img.shields.io/badge/Windows%20%7C%20macOS%20%7C%20Linux-0078D4) [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 # PPT Sentinel —— PPT 放映事故预检与现场控台助手
 
-## 下载 · v0.5.0
+## v0.6.0 跨机预检
+
+- 识别高位深和 4:2:2 / 4:4:4 H.264，提示转为 8-bit 4:2:0。
+- 检查字体子集嵌入、EOT 损坏及授权限制，优先匹配完整字体名再识别字重。
+- 将图表和 SmartArt 中的异常字符与字体定位到引用页，按受影响页汇总版式与母版的自动换页、声音和动画。
+- Windows [使用指南](docs/images/help.png) 可添加或移除文件及文件夹右键菜单，也可使用 `--register-menu` / `--unregister-menu`。只写当前用户，移动程序前先移除。
+- **可选 PowerPoint 按钮**。按 Office 位数解压完整 Windows ZIP，关闭 Office，运行 `addin/Install-Addin.cmd`。保存到本地后在“开始”中点击 PPT Sentinel。移动前关闭 Office 并运行 `addin/Uninstall-Addin.cmd`。实测 PowerPoint 16.0 x64 两次启动均能打开当前文稿。WPS 演示 12.0 x86 未加载按钮，请用右键菜单。默认安装不修改 WPS 白名单。
+
+感谢 stoatworks-labs/pptx-font-manager 与 ueponx/pptx-font-checker 提供的 [MIT 规则参考与许可声明](ATTRIBUTIONS.md)。
+
+## 下载 · v0.6.0
 
 | 平台 | 压缩包 | 功能 |
 | --- | --- | --- |
-| Windows 10/11 x64 | [win-x64](https://github.com/Fcp888/ppt-sentinel/releases/download/v0.5.0/PPT-Sentinel-v0.5.0-win-x64.zip) | GUI + CLI · .NET Framework 4.8 |
-| Windows 10 x86 | [win-x86](https://github.com/Fcp888/ppt-sentinel/releases/download/v0.5.0/PPT-Sentinel-v0.5.0-win-x86.zip) | GUI + CLI · .NET Framework 4.8 |
-| Windows 11 ARM64 | [win-arm64](https://github.com/Fcp888/ppt-sentinel/releases/download/v0.5.0/PPT-Sentinel-v0.5.0-win-arm64.zip) | GUI + CLI · .NET Framework 4.8.1 AnyCPU |
-| macOS Apple Silicon | [osx-arm64](https://github.com/Fcp888/ppt-sentinel/releases/download/v0.5.0/PPT-Sentinel-v0.5.0-osx-arm64.zip) | 独立命令行 |
-| macOS Intel | [osx-x64](https://github.com/Fcp888/ppt-sentinel/releases/download/v0.5.0/PPT-Sentinel-v0.5.0-osx-x64.zip) | 独立命令行 |
-| Linux x64 | [linux-x64](https://github.com/Fcp888/ppt-sentinel/releases/download/v0.5.0/PPT-Sentinel-v0.5.0-linux-x64.tar.gz) | 独立命令行 |
-| Linux ARM64 | [linux-arm64](https://github.com/Fcp888/ppt-sentinel/releases/download/v0.5.0/PPT-Sentinel-v0.5.0-linux-arm64.tar.gz) | 独立命令行 |
+| Windows 10/11 x64 | [win-x64](https://github.com/Fcp888/ppt-sentinel/releases/download/v0.6.0/PPT-Sentinel-v0.6.0-win-x64.zip) | GUI + CLI · .NET Framework 4.8 |
+| Windows 10 x86 | [win-x86](https://github.com/Fcp888/ppt-sentinel/releases/download/v0.6.0/PPT-Sentinel-v0.6.0-win-x86.zip) | GUI + CLI · .NET Framework 4.8 |
+| Windows 11 ARM64 | [win-arm64](https://github.com/Fcp888/ppt-sentinel/releases/download/v0.6.0/PPT-Sentinel-v0.6.0-win-arm64.zip) | GUI + CLI · .NET Framework 4.8.1 AnyCPU |
+| macOS Apple Silicon | [osx-arm64](https://github.com/Fcp888/ppt-sentinel/releases/download/v0.6.0/PPT-Sentinel-v0.6.0-osx-arm64.zip) | 独立命令行 |
+| macOS Intel | [osx-x64](https://github.com/Fcp888/ppt-sentinel/releases/download/v0.6.0/PPT-Sentinel-v0.6.0-osx-x64.zip) | 独立命令行 |
+| Linux x64 | [linux-x64](https://github.com/Fcp888/ppt-sentinel/releases/download/v0.6.0/PPT-Sentinel-v0.6.0-linux-x64.tar.gz) | 独立命令行 |
+| Linux ARM64 | [linux-arm64](https://github.com/Fcp888/ppt-sentinel/releases/download/v0.6.0/PPT-Sentinel-v0.6.0-linux-arm64.tar.gz) | 独立命令行 |
 
-Windows 单文件约 540 KB，支持双语界面、PowerPoint/WPS 静音彩排、画面对比和 U 盘打包。Windows 11 ARM64 使用 AnyCPU IL，由 .NET Framework 4.8.1 原生 ARM64 CLR 运行。
+Windows 单文件约 538 KiB，支持双语界面、PowerPoint/WPS 静音彩排、画面对比和 U 盘打包。Windows 11 ARM64 使用 AnyCPU IL，由 .NET Framework 4.8.1 原生 ARM64 CLR 运行。
 
 macOS 和 Linux 的命令行程序自带 .NET 8，无需另装运行时，仍需常规系统库。可检查 Windows 字体兼容性、私用区符号、编解码与加密文稿，导出 HTML 节目单和 SHA-256 回读校验放映包。旧版 PPT/PPS 仅支持静态初筛与报告导出。实机彩排与预览生成需要 Windows。
 
-下载后先比对 [SHA256SUMS.txt](https://github.com/Fcp888/ppt-sentinel/releases/download/v0.5.0/SHA256SUMS.txt) 再解压。Linux 执行 `chmod +x ppt-sentinel`。macOS 仅在确认文件可信且被 Gatekeeper 拦截时执行 `chmod +x ppt-sentinel && xattr -d com.apple.quarantine ppt-sentinel`。
+下载后先比对 [SHA256SUMS.txt](https://github.com/Fcp888/ppt-sentinel/releases/download/v0.6.0/SHA256SUMS.txt) 再解压。Linux 执行 `chmod +x ppt-sentinel`。macOS 仅在确认文件可信且被 Gatekeeper 拦截时执行 `chmod +x ppt-sentinel && xattr -d com.apple.quarantine ppt-sentinel`。
 
 ```sh
 mkdir -p kit
@@ -74,7 +84,7 @@ mkdir -p kit
 
 ---
 
-## v0.5.0 现场操作
+## v0.6.0 现场操作
 
 内置中英双语界面。点击顶部 **EN / 中文** 一键切换，保留已加载的文稿、筛选和搜索条件。报告、节目单和放映包随界面语言切换，原稿中的标题、备注与文件名保持原文。偏好保存在 `%LOCALAPPDATA%\PptSentinel\lang.txt`。首次启动时，中文系统使用简体中文，其他系统使用英语。
 

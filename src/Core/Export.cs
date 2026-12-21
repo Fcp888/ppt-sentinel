@@ -366,7 +366,7 @@ section{overflow:auto}li{list-style:none;padding:5px 0}ul{padding-left:0}
             b.Append(Lang.T("</tbody></table></section><h2>现场确认</h2><ul>","</tbody></table></section><h2>Checklist</h2><ul>"));
             for(int i=0;i<Deck.Checklist.Length;i++)
                 b.Append("<li>"+(d.Checked[i]?Lang.T("☑ 已确认　","☑ Confirmed   "):Lang.T("☐ 待确认　","☐ Pending   "))+H(Lang.Tr(Deck.Checklist[i]))+"</li>");
-            b.Append(Lang.T("</ul><footer>PPT Sentinel 0.5.0 · 离线报告与控台节目单　/　导出于 ","</ul><footer>PPT Sentinel 0.5.0 · Offline report and cue sheet / Exported ")+H(Deck.Now())+Lang.T("<br>文件 SHA-256　","<br>File SHA-256   ")+H(d.OriginalHash??d.Digest)+Lang.T("<br>字体依据显式声明和主题进行初筛。图片检查核对引用和文件头。未测项不代表通过，复杂动画、输出效果请手动确认。</footer></main></body></html>","<br>Font checks use explicit declarations and themes. Image checks cover references and headers. Untested items require review. Check complex animations and output manually.</footer></main></body></html>"));
+            b.Append(Lang.T("</ul><footer>PPT Sentinel 0.6.0 · 离线报告与控台节目单　/　导出于 ","</ul><footer>PPT Sentinel 0.6.0 · Offline report and cue sheet / Exported ")+H(Deck.Now())+Lang.T("<br>文件 SHA-256　","<br>File SHA-256   ")+H(d.OriginalHash??d.Digest)+Lang.T("<br>字体依据显式声明和主题进行初筛。图片检查核对引用和文件头。未测项不代表通过，复杂动画、输出效果请手动确认。</footer></main></body></html>","<br>Font checks use explicit declarations and themes. Image checks cover references and headers. Untested items require review. Check complex animations and output manually.</footer></main></body></html>"));
             return b.ToString();
         }
 
@@ -398,7 +398,7 @@ section{overflow:auto}li{list-style:none;padding:5px 0}ul{padding-left:0}
                     b.Append("<p><span class='"+iss.Level+"'>["+H(iss.SeverityText)+" · "+H(iss.LocationText)+"]</span> "+H(iss.TitleText)+" — "+H(iss.EvidenceText)+Lang.T("（"," (")+H(iss.AdviceText)+Lang.T("）",")")+"</p>");
                 b.Append("</article>");
             }
-            b.Append(Lang.T("<footer>PPT Sentinel 0.5.0 · 批量预检汇总报告　/　导出于 ","<footer>PPT Sentinel 0.5.0 · Batch summary / Exported ")+H(Deck.Now())+"<br>"+H(Lang.Tr(Util.OfflineNotice))+"</footer></main></body></html>");
+            b.Append(Lang.T("<footer>PPT Sentinel 0.6.0 · 批量预检汇总报告　/　导出于 ","<footer>PPT Sentinel 0.6.0 · Batch summary / Exported ")+H(Deck.Now())+"<br>"+H(Lang.Tr(Util.OfflineNotice))+"</footer></main></body></html>");
             return b.ToString();
         }
     }

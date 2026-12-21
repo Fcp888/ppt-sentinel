@@ -1,6 +1,6 @@
 ﻿param([switch]$Zip,[switch]$AllWindows,
     [ValidateSet('x64','x86','arm64')][string]$Arch='x64',
-    [ValidatePattern('^v[0-9]+\.[0-9]+\.[0-9]+$')][string]$Tag='v0.5.0')
+    [ValidatePattern('^v[0-9]+\.[0-9]+\.[0-9]+$')][string]$Tag='v0.6.0')
 $ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot
 Set-Location -LiteralPath $root
@@ -19,7 +19,10 @@ $lines=foreach($target in $targets) {
         $stage=Join-Path $root ('dist/stage-'+[guid]::NewGuid().ToString('N'))
         New-Item -ItemType Directory -Path $stage | Out-Null
         try {
-            Copy-Item -LiteralPath $exe,'README.md','README_EN.md','LICENSE' -Destination $stage
+            Copy-Item -LiteralPath $exe,'README.md','README_EN.md','LICENSE','ATTRIBUTIONS.md' -Destination $stage
+            New-Item -ItemType Directory "$stage/addin" | Out-Null
+            Copy-Item src/Addin/*.cmd,src/Addin/*.ps1,src/Addin/*.txt "$stage/addin"
+            Copy-Item "$dir/PPTSentinel.Addin.dll" "$stage/addin"
             [IO.File]::WriteAllText((Join-Path $stage 'SHA256SUMS.txt'),"$hash  PPT Sentinel.exe`r`n",$utf8)
             $file="PPT-Sentinel-$Tag-win-$target.zip"
             Compress-Archive -Path "$stage\*" -DestinationPath "dist/$file" -Force

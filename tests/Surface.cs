@@ -77,6 +77,7 @@ namespace Sentinel {
                 if(args.Contains("en")) {
                     Click(w,"Switch language");Click(w,"切换语言");
                     EnglishScreen(w,"home");
+                    Click(w,"Guide");EnglishScreen(w,"help");w.TestCloseDialog();
                     w.Width=902;w.Height=590;EnglishScreen(w,"small-home");
                     w.Width=1190;w.Height=806;
                     Click(w,"Try Sample");Wait(w);

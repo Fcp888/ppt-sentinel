@@ -24,11 +24,11 @@ status=0
 "$exe" --lang en --rehearse assets/Sample.pptx 2>qa/unsupported.log || status=$?
 test "$status" = 1
 grep -F 'requires desktop PowerPoint' qa/unsupported.log
-cp README.md README_EN.md LICENSE bin/publish/
+cp README.md README_EN.md LICENSE ATTRIBUTIONS.md bin/publish/
 archive="$PWD/dist/PPT-Sentinel-$tag-$rid"
 cd bin/publish
 if [[ $rid == osx-* ]]; then
-  zip -q "$archive.zip" ppt-sentinel README.md README_EN.md LICENSE
+  zip -q "$archive.zip" ppt-sentinel README.md README_EN.md LICENSE ATTRIBUTIONS.md
 else
-  tar -czf "$archive.tar.gz" ppt-sentinel README.md README_EN.md LICENSE
+  tar -czf "$archive.tar.gz" ppt-sentinel README.md README_EN.md LICENSE ATTRIBUTIONS.md
 fi
