@@ -1,16 +1,33 @@
 [简体中文](README.md) · **English**
 
-![Version](https://img.shields.io/badge/version-v0.6.0-295CE5) ![Platforms](https://img.shields.io/badge/Windows%20%7C%20macOS%20%7C%20Linux-0078D4) [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+![Version](https://img.shields.io/badge/version-v0.6.0-295CE5) ![Platforms](https://img.shields.io/badge/Windows%20%7C%20macOS%20%7C%20Linux-0078D4) [![Preflight](https://github.com/Fcp888/ppt-sentinel/actions/workflows/ci.yml/badge.svg)](https://github.com/Fcp888/ppt-sentinel/actions/workflows/ci.yml) [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 # PPT Sentinel — PowerPoint Live-Show Preflight & Stage Cue Assistant
 
-## New in v0.6.0
+**"It played fine on my laptop—why did it break on the venue screen?"**
+
+Graduations, stage galas, keynote launches, pitch competitions, and academic conferences fail in the same predictable ways: linked videos left behind on the author's desktop, `HEVC` / `ProRes (.mov)` clips or `HEIC` / `PDF` images from macOS showing black screens or red X boxes on a Windows venue PC, private-use icon fonts turning into `□□□` tofu blocks, off-canvas audio icons that nobody can click during the show, or files downloaded from chat apps stuck in Office *Protected View* when pressing `F5`.
+
+**PPT Sentinel** checks PowerPoint decks locally on Windows, macOS and Linux. The Windows desktop app also rehearses shows in PowerPoint or WPS.
+
+**Full Bilingual UI (English / Simplified Chinese) with auto-detection & instant top-bar toggle**
+
+Choose **EN** or **中文** to switch without reopening your deck. The interface, reports and stage kit follow that choice. Slide titles, notes and filenames retain their original language. The app remembers your choice in `%LOCALAPPDATA%\PptSentinel\lang.txt`. With no saved preference, Chinese Windows display languages select Simplified Chinese and all others select English.
+
+Use `--lang zh|en|auto` for one launch. For example, `"PPT Sentinel.exe" --lang en` opens the English interface. Run `"PPT Sentinel.exe" --cli --lang en deck.pptx --report report.html` for an English report. The `auto` option ignores the saved preference for that run.
+
+![PPT Sentinel Home](docs/images/en-home.png)
+
+<details>
+<summary>New in v0.6.0</summary>
 
 - Flag high-bit-depth and 4:2:2 / 4:4:4 H.264. Re-encode to 8-bit 4:2:0.
 - Check subset embedding, EOT integrity and license restrictions. Match exact font families before removing style suffixes.
 - Trace chart and SmartArt text issues to slides. Group inherited advance timers, sounds and animations by affected slides.
 - In Windows [Guide](docs/images/en-help.png), add or remove Explorer actions for decks and folders. The equivalent flags are `--register-menu` and `--unregister-menu`. Registration is per user. Remove before moving the executable.
 - **Optional PowerPoint button**. Extract the Windows ZIP matching Office bitness, close Office and run `addin/Install-Addin.cmd`. Save locally and select PPT Sentinel on Home. Close Office and run `addin/Uninstall-Addin.cmd` before moving it. PowerPoint 16.0 x64 opened the active deck on two consecutive launches. WPS Presentation 12.0 x86 did not load the button. Use Explorer there. Default installation leaves the WPS allowlist unchanged.
+
+</details>
 
 Thanks to stoatworks-labs/pptx-font-manager and ueponx/pptx-font-checker for [MIT rule references and license notices](ATTRIBUTIONS.md).
 
@@ -36,21 +53,6 @@ After verifying the archive against [SHA256SUMS.txt](https://github.com/Fcp888/p
 mkdir -p kit
 ./ppt-sentinel --lang en deck.pptx --report report.html --pack kit
 ```
-
-
-**"It played fine on my laptop—why did it break on the venue screen?"**
-
-Graduations, stage galas, keynote launches, pitch competitions, and academic conferences fail in the same predictable ways: linked videos left behind on the author's desktop, `HEVC` / `ProRes (.mov)` clips or `HEIC` / `PDF` images from macOS showing black screens or red X boxes on a Windows venue PC, private-use icon fonts turning into `□□□` tofu blocks, off-canvas audio icons that nobody can click during the show, or files downloaded from chat apps stuck in Office *Protected View* when pressing `F5`.
-
-**PPT Sentinel** checks PowerPoint decks locally on Windows, macOS and Linux. The Windows desktop app also rehearses shows in PowerPoint or WPS.
-
-**Full Bilingual UI (English / Simplified Chinese) with auto-detection & instant top-bar toggle**
-
-Choose **EN** or **中文** to switch without reopening your deck. The interface, reports and stage kit follow that choice. Slide titles, notes and filenames retain their original language. The app remembers your choice in `%LOCALAPPDATA%\PptSentinel\lang.txt`. With no saved preference, Chinese Windows display languages select Simplified Chinese and all others select English.
-
-Use `--lang zh|en|auto` for one launch. For example, `"PPT Sentinel.exe" --lang en` opens the English interface. Run `"PPT Sentinel.exe" --cli --lang en deck.pptx --report report.html` for an English report. The `auto` option ignores the saved preference for that run.
-
-![PPT Sentinel Home](docs/images/en-home.png)
 
 ![Inspect findings](docs/images/en-findings.png)
 
@@ -84,6 +86,17 @@ Let the small slideshow window step through click animations. Quick mode advance
 
 The venue tab shows logical displays and Windows output volume. Mirrored screens may appear as one display. The app leaves system volume unchanged. Check the projection and listen through the venue speakers from the audience area.
 
+## Common Stage Failure Scenarios
+
+| Symptom on Venue Screen | Why It Looked Fine on the Author's PC | How PPT Sentinel Catches It Early |
+| --- | --- | --- |
+| **`□□□` tofu boxes or garbled icons** | Custom icon/symbol fonts mapped to Private Use Area (`U+E000–U+F8FF`) | Scans text runs and `<a:sym>` for unembedded PUA symbols, `U+FFFD`, and broken/incomplete embedded fonts |
+| **Reflowed headings & shifted layouts** | Non-default fonts (e.g. PingFang, Source Han) installed locally only | Checks fonts against a built-in Windows 10/11 + Office safe baseline even when installed on the author's PC |
+| **Red-X images or black-screen videos** | macOS `HEIC/AVIF`, `PDF`, `TIFF`, `ProRes (.mov)` or legacy `SWF` | Reads raw container magic bytes rather than file extensions |
+| **4K / H.265 video stutters or plays audio only** | Venue PC lacks discrete GPU or optional codec packs | Flags high-bit-depth / 4:2:2 / 4:4:4 H.264, `HEVC`, `AV1`, `E-AC-3` and `>35 Mbps` bitrate; verifies playback in PowerPoint |
+| **Background audio won't play on click** | Speaker icon dragged off-canvas or hidden without auto-start | Combines geometry and animation timeline to flag unreachable click-triggered media |
+| **Faulty/counterfeit USB drops data** | Large video silently corrupted on copy | Flushes writes and re-reads every byte from the target drive to verify SHA-256 |
+
 ## Key Capabilities
 
 ### 1. Cross-Machine Portability & Mojibake (Garbled Text) Scanner — *Works without Office*
@@ -113,6 +126,8 @@ The venue tab shows logical displays and Windows output volume. Mirrored screens
 ## Quick Start
 
 On 64-bit Windows 10 or 11, extract the portable ZIP or download the standalone EXE. Double-click `PPT Sentinel.exe` and drop in a deck or folder.
+
+- **Keyboard shortcuts**: `Ctrl+O` open deck · `Ctrl+R` re-check · `Ctrl+E` export & pack · `F1` guide · `Esc` close or cancel
 
 > **First launch on Windows.** This free, open-source project has no commercial EV code-signing certificate. If Microsoft Defender SmartScreen shows “Windows protected your PC” after a browser download, verify the official release and SHA-256 first. If you trust the file, select **More info → Run anyway**. Alternatively, run `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\package.ps1` from the source root. The built-in compiler takes about three seconds on a typical development PC. Timing varies. Launch `dist\PPT Sentinel.exe` afterwards.
 

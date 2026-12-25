@@ -1,16 +1,30 @@
 **简体中文** · [English](README_EN.md)
 
-![Version](https://img.shields.io/badge/version-v0.6.0-295CE5) ![Platforms](https://img.shields.io/badge/Windows%20%7C%20macOS%20%7C%20Linux-0078D4) [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+![Version](https://img.shields.io/badge/version-v0.6.0-295CE5) ![Platforms](https://img.shields.io/badge/Windows%20%7C%20macOS%20%7C%20Linux-0078D4) [![Preflight](https://github.com/Fcp888/ppt-sentinel/actions/workflows/ci.yml/badge.svg)](https://github.com/Fcp888/ppt-sentinel/actions/workflows/ci.yml) [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 # PPT Sentinel —— PPT 放映事故预检与现场控台助手
 
-## v0.6.0 跨机预检
+**“在我电脑上明明好好的，一拿到现场大屏上就播不了、变乱码、自己乱翻页。”**
+
+学校元旦晚会、毕业答辩、商业发布会、演讲比赛、学术会议、婚礼与企业年会，几乎每年都在重复同样的现场翻车：视频只建了外链没拷源文件、Mac 导出的 `ProRes (.mov)` 或 `HEIC/PDF` 图片在现场 Windows 上直接黑屏变红叉、用了特殊图标字体换台电脑全变 `□□□` 方框乱码、把音频小喇叭拖出画布外却忘了设自动播放导致现场鼠标根本点不响、微信传来的 PPT 卡在黄色「受保护的视图」按 F5 没反应……
+
+**PPT Sentinel** 是一款专为活动现场控台与演讲者打造的 **零依赖、免安装、单文件放映预检与控台打包工具**：
+- **全格式直接拖入（`.pptx` / `.ppsx` / `.pptm` / `.ppsm` / `.ppt` / `.pps`）**：不仅查当前电脑能不能播，更内置 **「跨机可移植性基线」**——哪怕在你自己电脑上显示和播放一切正常，也能提前揪出换到另一台标准 Windows 现场电脑就会崩掉的字体、乱码、图片、编码与外链差异。
+- **PowerPoint 真机静音彩排 + 跨机画面差异雷达**：调用本机 **Microsoft PowerPoint 桌面版** 在隔离副本中真实静音放映、记录播放器毫秒级进度、导出逐页渲染图；支持与制作机导出的 **64×36 感知画面基准指纹** 自动逐页对比，直接抓出哪一页在现场电脑上发生了错行、乱码或丢图。
+- **控台节目单 + U 盘回读校验打包 + 文件夹批量巡检**：单份大晚会 PPT 一键生成《控台节目播放清单》并打包无锁文稿、按页备用音视频与截图到 U 盘（**写完自动从 U 盘逐字节回读复核 SHA-256 防劣质扩容盘丢数据**）；几十份答辩/比赛选手 PPT 支持整个收稿文件夹直接拖入批量排雷。
+
+![PPT Sentinel 首页](docs/images/home.png)
+
+<details>
+<summary>v0.6.0 跨机预检更新说明</summary>
 
 - 识别高位深和 4:2:2 / 4:4:4 H.264，提示转为 8-bit 4:2:0。
 - 检查字体子集嵌入、EOT 损坏及授权限制，优先匹配完整字体名再识别字重。
 - 将图表和 SmartArt 中的异常字符与字体定位到引用页，按受影响页汇总版式与母版的自动换页、声音和动画。
 - Windows [使用指南](docs/images/help.png) 可添加或移除文件及文件夹右键菜单，也可使用 `--register-menu` / `--unregister-menu`。只写当前用户，移动程序前先移除。
 - **可选 PowerPoint 按钮**。按 Office 位数解压完整 Windows ZIP，关闭 Office，运行 `addin/Install-Addin.cmd`。保存到本地后在“开始”中点击 PPT Sentinel。移动前关闭 Office 并运行 `addin/Uninstall-Addin.cmd`。实测 PowerPoint 16.0 x64 两次启动均能打开当前文稿。WPS 演示 12.0 x86 未加载按钮，请用右键菜单。默认安装不修改 WPS 白名单。
+
+</details>
 
 感谢 stoatworks-labs/pptx-font-manager 与 ueponx/pptx-font-checker 提供的 [MIT 规则参考与许可声明](ATTRIBUTIONS.md)。
 
@@ -36,18 +50,6 @@ macOS 和 Linux 的命令行程序自带 .NET 8，无需另装运行时，仍需
 mkdir -p kit
 ./ppt-sentinel --lang zh deck.pptx --report report.html --pack kit
 ```
-
-
-**“在我电脑上明明好好的，一拿到现场大屏上就播不了、变乱码、自己乱翻页。”**
-
-学校元旦晚会、毕业答辩、商业发布会、演讲比赛、学术会议、婚礼与企业年会，几乎每年都在重复同样的现场翻车：视频只建了外链没拷源文件、Mac 导出的 `ProRes (.mov)` 或 `HEIC/PDF` 图片在现场 Windows 上直接黑屏变红叉、用了特殊图标字体换台电脑全变 `□□□` 方框乱码、把音频小喇叭拖出画布外却忘了设自动播放导致现场鼠标根本点不响、微信传来的 PPT 卡在黄色「受保护的视图」按 F5 没反应……
-
-**PPT Sentinel** 是一款专为活动现场控台与演讲者打造的 **零依赖、免安装、单文件放映预检与控台打包工具**：
-- **全格式直接拖入（`.pptx` / `.ppsx` / `.pptm` / `.ppsm` / `.ppt` / `.pps`）**：不仅查当前电脑能不能播，更内置 **「跨机可移植性基线」**——哪怕在你自己电脑上显示和播放一切正常，也能提前揪出换到另一台标准 Windows 现场电脑就会崩掉的字体、乱码、图片、编码与外链差异。
-- **PowerPoint 真机静音彩排 + 跨机画面差异雷达**：调用本机 **Microsoft PowerPoint 桌面版** 在隔离副本中真实静音放映、记录播放器毫秒级进度、导出逐页渲染图；支持与制作机导出的 **64×36 感知画面基准指纹** 自动逐页对比，直接抓出哪一页在现场电脑上发生了错行、乱码或丢图。
-- **控台节目单 + U 盘回读校验打包 + 文件夹批量巡检**：单份大晚会 PPT 一键生成《控台节目播放清单》并打包无锁文稿、按页备用音视频与截图到 U 盘（**写完自动从 U 盘逐字节回读复核 SHA-256 防劣质扩容盘丢数据**）；几十份答辩/比赛选手 PPT 支持整个收稿文件夹直接拖入批量排雷。
-
-![PPT Sentinel 首页](docs/images/home.png)
 
 ---
 
@@ -157,7 +159,7 @@ mkdir -p kit
 ### 1. 免安装双击即用
 
 - **系统环境**：64 位 Windows 10 / Windows 11（基于系统自带 `.NET Framework 4.8`，零额外安装、无需联网、无需管理员权限）。
-- 双击运行 [`dist/PPT Sentinel.exe`](dist/PPT%20Sentinel.exe)，点击 **「体验示例」** 或直接拖入任意 PPT 文件 / 收稿文件夹即可开始。
+- 双击运行正式发行版 [`PPT.Sentinel.exe`](https://github.com/Fcp888/ppt-sentinel/releases/download/v0.6.0/PPT.Sentinel.exe)（GitHub Release 会把文件名中的空格规范化为点；校验时请使用上方的发行页 `SHA256SUMS.txt`；仓库内 `dist/PPT Sentinel.exe` 仅对应 `dist/SHA256SUMS.txt`），点击 **「体验示例」** 或直接拖入任意 PPT 文件 / 收稿文件夹即可开始。
 > **首次运行提示**　PPT Sentinel 是免费开源项目，未购买商业 EV 代码签名证书。浏览器下载后首次双击 `PPT Sentinel.exe`，如果 Windows Defender SmartScreen 显示蓝色的“Windows 已保护你的电脑”提示，请先确认来自本仓库正式发布页并核对 SHA-256。确认可信后，点击 **「更多信息 → 仍要运行」**。也可以下载源码，在仓库根目录运行 `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\package.ps1`，用 Windows 自带编译器在本地构建（约 3 秒，视电脑而定），再双击 `dist\PPT Sentinel.exe`。
 
 - **快捷键**：`Ctrl + O` 打开文稿　|　`Ctrl + R` 重新检查　|　`Ctrl + E` 导出与打包　|　`F1` 使用指南　|　`Esc` 关闭或安全停止
@@ -196,7 +198,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\test.ps1 -SkipPowe
 ## 安全承诺与能力边界
 
 1. **纯本地离线与负载隔离**：静态检查不请求网络、不上传任何文稿内容、不修改原文件（仅在用户主动点击「解除锁定」时移除 Windows 下载标记备用流）；旧版 `.ppt` 转换通过独立子进程禁用宏只读完成，请仅对可信来源文稿执行转换与彩排。
-2. **明确人工确认边界**：软件验证的是文件规范、跨机基线差异、PowerPoint 解码进度与静态渲染画面，**不能替代现场物理设备检查**。正式开场前，请务必对照软件内「现场确认」清单实地核查投影仪画面方向（防演讲者视图投反）、HDMI 信号线及现场调音台音响输出。
+2. **明确人工确认边界**：软件验证的是文件规范、跨机基线差异、PowerPoint 解码进度与静态渲染画面，**不能替代现场物理设备检查**。正式开场前，请务必对照软件内 6 项「现场确认」清单实地核查投影仪画面方向（防演讲者视图投反）、HDMI 信号线及现场调音台音响输出。
 
 ---
 

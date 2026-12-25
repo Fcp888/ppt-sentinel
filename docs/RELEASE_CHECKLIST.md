@@ -8,7 +8,7 @@
 
 - 运行 `scripts/test.ps1`。确认中文回归、英文报告和目录名、临时语言覆盖、界面切换、独立 EXE 与命令行全部通过。
 - 对照 `docs/images/en-*.png` 检查 1190×806 与 902×590 的界面，区分原稿标题、媒体名称和程序标签。
-- 运行 `scripts/package.ps1 -Zip`，核对 SHA256SUMS.txt 的两个摘要。保留单文件 EXE，不附加语言 DLL。
+- 运行 `scripts/package.ps1 -Zip`，按实际构建目标数逐项核对 `SHA256SUMS.txt` 摘要。保留单文件 EXE，不附加语言 DLL。
 - 下文的 v0.4.0 核验记录仅供历史对照。
 
 ## 1. 模块架构与职责划分

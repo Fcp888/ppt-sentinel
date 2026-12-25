@@ -1,5 +1,8 @@
-param([string]$Folder='dist',[switch]$WpsOnly)
+﻿param([string]$Folder='dist',[switch]$WpsOnly)
 $ErrorActionPreference='Stop'
+if (-not (Test-Path -LiteralPath (Join-Path $Folder 'PPTSentinel.Addin.dll'))) {
+    throw "Missing PPTSentinel.Addin.dll in '$Folder'. Run scripts/package.ps1 -Zip first and pass -Folder <extracted-zip>/addin."
+}
 if(Get-Process POWERPNT,wpp -ErrorAction SilentlyContinue){throw 'Close PowerPoint and WPS first.'}
 if(Test-Path HKCU:\Software\Classes\PPTSentinel.Addin){throw 'Existing add-in registration.'}
 Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes

@@ -1,7 +1,8 @@
 ﻿param(
     [switch]$SkipPowerPoint,
     [switch]$SkipBrowser,
-    [switch]$KeepArtifacts
+    [switch]$KeepArtifacts,
+    [switch]$UpdateSnapshots
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -26,8 +27,10 @@ try {
 
     & .\build\Verify.exe ui en
     if ($LASTEXITCODE -ne 0) { throw 'English UI failed' }
-    foreach($name in 'home','help','findings','batch','small-home','small-risk'){
-        Copy-Item -LiteralPath "qa/en-$name.png" -Destination "docs/images/en-$name.png"
+    if ($UpdateSnapshots) {
+        foreach($name in 'home','help','findings','batch','small-home','small-risk'){
+            Copy-Item -LiteralPath "qa/en-$name.png" -Destination "docs/images/en-$name.png"
+        }
     }
     if ($SkipPowerPoint) {
         Write-Host '[4/6] Running WPF UI automation (static mode, -SkipPowerPoint)...'
@@ -100,13 +103,15 @@ try {
     }
 
     $shots=@{help='help';home='home';batch='batch';results='findings';played='stage-played';preview='slide-preview';gallery='slides-gallery';export='export-usb';report='offline-report'}
-    if (!$SkipPowerPoint) {
-        foreach($name in 'stage-played','slide-preview','export-usb'){
-            Copy-Item -LiteralPath "qa/en-$name.png" -Destination "docs/images/en-$name.png"
+    if ($UpdateSnapshots) {
+        if (!$SkipPowerPoint) {
+            foreach($name in 'stage-played','slide-preview','export-usb'){
+                Copy-Item -LiteralPath "qa/en-$name.png" -Destination "docs/images/en-$name.png"
+            }
         }
-    }
-    if (!$SkipBrowser -and !$SkipPowerPoint) {
-        foreach($key in $shots.Keys){Copy-Item -LiteralPath "qa/$key.png" -Destination ("docs/images/"+$shots[$key]+".png")}
+        if (!$SkipBrowser -and !$SkipPowerPoint) {
+            foreach($key in $shots.Keys){Copy-Item -LiteralPath "qa/$key.png" -Destination ("docs/images/"+$shots[$key]+".png")}
+        }
     }
     Write-Host 'ALL CHECKS PASSED.'
 } finally {
